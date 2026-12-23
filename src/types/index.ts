@@ -9,6 +9,12 @@ export type ActivityLevel =
 
 export type Goal = 'lose' | 'maintain' | 'gain' | 'build_muscle';
 
+export type Diet = 'classic' | 'vegetarian' | 'vegan' | 'pescatarian';
+
+export type Obstacle = 'cravings' | 'time' | 'whatToEat' | 'consistency' | 'eatingOut';
+
+export type Workouts = '0' | '1-2' | '3-4' | '5+';
+
 export interface UserProfile {
   name: string;
   sex: Sex;
@@ -20,6 +26,11 @@ export interface UserProfile {
   activityLevel: ActivityLevel;
   goal: Goal;
   createdAt: string;
+  /** Answers from the longer setup (added Dec 2026); older profiles don't have them. */
+  goalWeightKg?: number;
+  workouts?: Workouts;
+  diet?: Diet;
+  obstacles?: Obstacle[];
 }
 
 export interface DailyPlan {

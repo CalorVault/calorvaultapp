@@ -1,5 +1,6 @@
 import { getCached, setCached } from '../storage/db';
 import { Micros, NutrientEstimate } from '../types';
+import { ProductHealth, productHealth } from './healthScore';
 import { parseMicros } from './nutrients';
 
 // Open Food Facts is a free, open product database -- no API key needed.
@@ -22,15 +23,35 @@ interface OffNutriments {
 // scanning it again works instantly, even offline.
 const BARCODE_CACHE_MS = 30 * 24 * 60 * 60 * 1000;
 
-export async function lookupBarcode(barcode: string): Promise<NutrientEstimate> {
-  const cached = await getCached<NutrientEstimate>('barcode2', barcode, BARCODE_CACHE_MS);
-  if (cached) return cached;
-  const estimate = await fetchBarcode(barcode);
-  await setCached('barcode2', barcode, estimate);
-  return estimate;
+export interface ProductInfo {
+  /** The barcode. */
+  code: string;
+  name: string;
+  brand?: string;
+  /** Pack size as printed, e.g. "45 g". */
+  size?: string;
+  imageUrl?: string;
+  /** Ingredient lists by language code, e.g. { en: "Oats (100%)" }. */
+  ingredients: Record<string, string>;
+  /** Open Food Facts categories, broadest first, e.g. [..., "en:crisps", "en:potato-crisps"]. */
+  categories: string[];
 }
 
-async function fetchBarcode(barcode: string): Promise<NutrientEstimate> {
+export interface BarcodeResult {
+  estimate: NutrientEstimate;
+  health: ProductHealth;
+  product: ProductInfo;
+}
+
+export async function lookupBarcode(barcode: string): Promise<BarcodeResult> {
+  const cached = await getCached<BarcodeResult>('barcode6', barcode, BARCODE_CACHE_MS);
+  if (cached) return cached;
+  const result = await fetchBarcode(barcode);
+  await setCached('barcode6', barcode, result);
+  return result;
+}
+
+async function fetchBarcode(barcode: string): Promise<BarcodeResult> {
   let res: Response;
   try {
     res = await fetch(`${BASE}/${encodeURIComponent(barcode)}.json`);
@@ -50,7 +71,7 @@ async function fetchBarcode(barcode: string): Promise<NutrientEstimate> {
   const n: OffNutriments = product.nutriments ?? {};
   const hasServing = typeof n['energy-kcal_serving'] === 'number';
 
-  return {
+  const estimate: NutrientEstimate = {
     foodName: product.product_name || product.generic_name || 'Unknown product',
     quantity: hasServing ? product.serving_size || '1 serving' : 'per 100g',
     calories: Math.round((hasServing ? n['energy-kcal_serving'] : n['energy-kcal_100g']) ?? 0),
@@ -59,6 +80,33 @@ async function fetchBarcode(barcode: string): Promise<NutrientEstimate> {
     fatG: Math.round((hasServing ? n.fat_serving : n.fat_100g) ?? 0),
     confidence: 'high',
     micros: labelMicros(product.nutriments ?? {}, hasServing),
+  };
+  return { estimate, health: productHealth(product), product: productInfo(product, barcode, estimate.foodName) };
+}
+
+function productInfo(product: Record<string, unknown>, code: string, name: string): ProductInfo {
+  const ingredients: Record<string, string> = {};
+  for (const [key, value] of Object.entries(product)) {
+    const m = /^ingredients_text_([a-z]{2})$/.exec(key);
+    if (m && typeof value === 'string' && value.trim()) ingredients[m[1]] = value.trim();
+  }
+  const main = typeof product.ingredients_text === 'string' ? product.ingredients_text.trim() : '';
+  const lang = typeof product.lang === 'string' ? product.lang : 'en';
+  if (main && !ingredients[lang]) ingredients[lang] = main;
+  const brand = typeof product.brands === 'string' ? product.brands.split(',')[0].trim() : '';
+  const image = product.image_front_small_url ?? product.image_small_url;
+  // Only categories Open Food Facts recognises (the "en:" ones) can be searched.
+  const categories = Array.isArray(product.categories_tags)
+    ? product.categories_tags.filter((c): c is string => typeof c === 'string' && c.startsWith('en:'))
+    : [];
+  return {
+    code,
+    name,
+    brand: brand || undefined,
+    size: typeof product.quantity === 'string' && product.quantity.trim() ? product.quantity.trim() : undefined,
+    imageUrl: typeof image === 'string' ? image : undefined,
+    ingredients,
+    categories,
   };
 }
 

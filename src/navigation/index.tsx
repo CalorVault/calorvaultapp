@@ -30,6 +30,7 @@ import { LogFoodScreen } from '../screens/LogFoodScreen';
 import { MealPlanScreen } from '../screens/MealPlanScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { PaywallScreen } from '../screens/PaywallScreen';
+import { PremiumOfferScreen } from '../screens/PremiumOfferScreen';
 import { RecipeDetailScreen } from '../screens/RecipeDetailScreen';
 import { RecipesScreen } from '../screens/RecipesScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
@@ -199,6 +200,9 @@ export function RootNavigator() {
   const { loading, profile, t } = useApp();
   const [showIntro, setShowIntro] = useState(true);
   const [accountPromptSeen, setAccountPromptSeen] = useState<boolean | null>(null);
+  // Set when setup finishes in this session, to show the free-trial offer once.
+  const [offerPending, setOfferPending] = useState(false);
+  const finishOffer = useCallback(() => setOfferPending(false), []);
 
   // Counts which screens are opened (screen names only) for usage analytics.
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
@@ -228,9 +232,12 @@ export function RootNavigator() {
 
   if (loading || accountPromptSeen === null) return null;
 
-  // Setup first, then the create-account screen once.
+  // Setup first, then the free-trial offer, then the create-account screen once.
   if (!profile) {
-    return <OnboardingScreen />;
+    return <OnboardingScreen onComplete={() => setOfferPending(true)} />;
+  }
+  if (offerPending) {
+    return <PremiumOfferScreen onDone={finishOffer} />;
   }
   if (!accountPromptSeen) {
     return <WelcomeScreen onDone={finishAccountStep} />;

@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,19 +10,23 @@ import {
   Text,
   View,
 } from 'react-native';
-import { PurchasesOffering, PurchasesPackage } from 'react-native-purchases';
 import { LogoScanFrame } from '../components/FlameLogo';
 import { IconBadge } from '../components/IconBadge';
-import { MicIcon, PlanDayIcon, SearchIcon } from '../components/NavIcons';
+import { CloseIcon, MicIcon, PlanDayIcon, SearchIcon } from '../components/NavIcons';
 import { useApp } from '../context/AppContext';
 import { openLegalPage, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../lib/legal';
-import { getCurrentOffering, PurchasesCancelledError } from '../lib/purchases';
-import { formatPrice, yearlySavingsPercent } from '../lib/pricing';
+import { PurchasesCancelledError } from '../lib/purchases';
+import { yearlySavingsPercent } from '../lib/pricing';
+import { usePremiumOffer } from '../lib/usePremiumOffer';
 import { RootStackParamList } from '../navigation/types';
 import { colors, radius, spacing } from '../theme';
 import { SubscriptionPlan } from '../types';
 
 const PERK_BADGE_SIZE = 36;
+
+function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+}
 
 
 // Scan logo, mic, plan-my-day cutlery for AI meal suggestions, and search
@@ -36,30 +40,27 @@ const PERK_ICONS: React.ReactNode[] = [
 
 export function PaywallScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  return <PaywallView onClose={() => navigation.goBack()} />;
+}
+
+// The plans and the subscribe button. `showClose` adds its own ✕ for when it
+// isn't opened as a modal with a header, such as at the end of setup.
+export function PaywallView({ onClose, showClose }: { onClose: () => void; showClose?: boolean }) {
   const { purchasePremium, restorePremium, purchasesSupported, t } = useApp();
   const [selected, setSelected] = useState<SubscriptionPlan>('yearly');
   const [subscribing, setSubscribing] = useState(false);
   const [restoring, setRestoring] = useState(false);
-  const [offering, setOffering] = useState<PurchasesOffering | null>(null);
+  const { packages, displayPrice, trialDays } = usePremiumOffer();
   const savings = yearlySavingsPercent();
   const perks = t.paywall.perks.map((text, i) => ({ icon: PERK_ICONS[i], text }));
-
-  useEffect(() => {
-    if (!purchasesSupported) return;
-    getCurrentOffering()
-      .then(setOffering)
-      .catch(() => setOffering(null));
-  }, [purchasesSupported]);
-
-  const packages: Record<SubscriptionPlan, PurchasesPackage | null> = {
-    monthly: offering?.monthly ?? null,
-    yearly: offering?.annual ?? null,
-  };
   const live = purchasesSupported && packages[selected] !== null;
 
-  function displayPrice(plan: SubscriptionPlan): string {
-    return packages[plan]?.product.priceString ?? formatPrice(plan);
-  }
+  const days = trialDays(selected);
+  const trialTerms = {
+    days,
+    price: displayPrice(selected),
+    per: selected === 'monthly' ? t.paywall.perMonth : t.paywall.perYear,
+  };
 
   async function handleSubscribe() {
     const pkg = packages[selected];
@@ -70,7 +71,7 @@ export function PaywallScreen() {
     setSubscribing(true);
     try {
       await purchasePremium(pkg, selected);
-      navigation.goBack();
+      onClose();
     } catch (err) {
       if (!(err instanceof PurchasesCancelledError)) {
         Alert.alert(t.paywall.purchaseFailedTitle, err instanceof Error ? err.message : String(err));
@@ -85,7 +86,7 @@ export function PaywallScreen() {
     try {
       const found = await restorePremium();
       if (found) {
-        navigation.goBack();
+        onClose();
       } else {
         Alert.alert(t.paywall.restoreFailedTitle, t.paywall.noPurchasesFoundMsg);
       }
@@ -98,6 +99,17 @@ export function PaywallScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      {showClose && (
+        <Pressable
+          onPress={onClose}
+          style={({ pressed }) => [styles.closeButton, pressed && styles.pressedDim]}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={t.paywall.notNow}
+        >
+          <CloseIcon size={16} color={colors.textMuted} />
+        </Pressable>
+      )}
       <Text style={styles.title}>{t.paywall.title}</Text>
       <Text style={styles.subtitle}>{t.paywall.subtitle}</Text>
 
@@ -130,6 +142,9 @@ export function PaywallScreen() {
             {displayPrice('monthly')}
           </Text>
           <Text style={styles.planUnit}>{t.paywall.perMonth}</Text>
+          {trialDays('monthly') > 0 && (
+            <Text style={styles.planTrial}>{fill(t.paywall.trialBadge, { days: trialDays('monthly') })}</Text>
+          )}
         </Pressable>
         <Pressable
           style={({ pressed }) => [
@@ -155,6 +170,9 @@ export function PaywallScreen() {
             {displayPrice('yearly')}
           </Text>
           <Text style={styles.planUnit}>{t.paywall.perYear}</Text>
+          {trialDays('yearly') > 0 && (
+            <Text style={styles.planTrial}>{fill(t.paywall.trialBadge, { days: trialDays('yearly') })}</Text>
+          )}
         </Pressable>
       </View>
 
@@ -167,11 +185,18 @@ export function PaywallScreen() {
           <ActivityIndicator color={colors.background} />
         ) : (
           <Text style={styles.subscribeText}>
-            {t.paywall.subscribe} · {displayPrice(selected)}
-            {selected === 'monthly' ? '/mo' : '/yr'}
+            {days > 0 ? (
+              fill(t.paywall.startTrial, { days })
+            ) : (
+              <>
+                {t.paywall.subscribe} · {displayPrice(selected)}
+                {selected === 'monthly' ? '/mo' : '/yr'}
+              </>
+            )}
           </Text>
         )}
       </Pressable>
+      {days > 0 && <Text style={styles.trialNote}>{fill(t.paywall.trialThen, trialTerms)}</Text>}
 
       <Pressable
         onPress={handleRestore}
@@ -186,14 +211,18 @@ export function PaywallScreen() {
       </Pressable>
 
       <Pressable
-        onPress={() => navigation.goBack()}
+        onPress={onClose}
         style={({ pressed }) => [styles.skipButton, pressed && styles.pressedDim]}
       >
         <Text style={styles.skipText}>{t.paywall.notNow}</Text>
       </Pressable>
 
       <Text style={styles.disclaimer}>
-        {live ? t.paywall.disclaimerLive : t.paywall.disclaimerUnavailable}
+        {!live
+          ? t.paywall.disclaimerUnavailable
+          : days > 0
+            ? fill(t.paywall.disclaimerTrial, trialTerms)
+            : t.paywall.disclaimerLive}
       </Text>
 
       <View style={styles.legalRow}>
@@ -211,6 +240,15 @@ export function PaywallScreen() {
 
 const styles = StyleSheet.create({
   pressedDim: { opacity: 0.6 },
+  closeButton: {
+    alignSelf: 'flex-end',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   container: {
     padding: spacing.lg,
     paddingBottom: spacing.xl * 2,
@@ -280,6 +318,14 @@ const styles = StyleSheet.create({
   planLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   planPrice: { color: colors.text, fontSize: 22, fontWeight: '800', marginTop: spacing.xs },
   planUnit: { color: colors.textMuted, fontSize: 12 },
+  planTrial: { color: colors.primaryDark, fontSize: 12, fontWeight: '700', marginTop: 2 },
+  trialNote: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: -spacing.xs,
+  },
   subscribeButton: {
     backgroundColor: colors.ink,
     borderRadius: radius.md,

@@ -36,11 +36,12 @@ import {
 } from '../components/NavIcons';
 import { LogoScanFrame } from '../components/FlameLogo';
 import { FoodSearch } from '../components/FoodSearch';
+import { ProductCheck } from '../components/ProductCheck';
 import { IconBadge } from '../components/IconBadge';
 import { useApp } from '../context/AppContext';
 import { track } from '../lib/analytics';
 import { Translations } from '../i18n';
-import { BarcodeLookupError, lookupBarcode } from '../lib/barcodeApi';
+import { BarcodeLookupError, BarcodeResult, lookupBarcode } from '../lib/barcodeApi';
 import {
   estimateNutritionFromPhoto,
   estimateNutritionFromText,
@@ -476,18 +477,22 @@ function CameraTab() {
   const SCAN_MODE_META = scanModeMeta(t);
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
-  const [scanMode, setScanMode] = useState<ScanMode>('auto');
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { save, apiKey, isPremium } = useSaveEntry();
+  // Barcode scanning (with the Health Score) is free; photo scanning is Premium.
+  const [scanMode, setScanMode] = useState<ScanMode>(isPremium ? 'auto' : 'barcode');
   const [torch, setTorch] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [estimate, setEstimate] = useState<NutrientEstimate | null>(null);
+  // A scanned barcode shows the product's Health Score and ingredients.
+  const [checked, setChecked] = useState<BarcodeResult | null>(null);
+  // Products seen before opening an alternative, so Back can return to them.
+  const [checkedBefore, setCheckedBefore] = useState<BarcodeResult[]>([]);
   const [photoUri, setPhotoUri] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
   const [barcodeStatus, setBarcodeStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [barcodeError, setBarcodeError] = useState<string | null>(null);
   const lastScanRef = useRef<{ code: string; time: number } | null>(null);
-  const { save, apiKey, isPremium } = useSaveEntry();
-
-  if (!isPremium) return <PremiumGate feature={t.premiumGate.cameraFeature} />;
 
   if (!permission) return <View style={styles.center} />;
 
@@ -515,6 +520,10 @@ function CameraTab() {
   const needsApiKey = scanMode !== 'barcode';
 
   function selectMode(mode: ScanMode) {
+    if (!isPremium && mode !== 'barcode') {
+      navigation.navigate('Paywall');
+      return;
+    }
     setScanMode(mode);
     setBarcodeStatus('idle');
     setBarcodeError(null);
@@ -584,7 +593,7 @@ function CameraTab() {
     try {
       const found = await lookupBarcode(result.data);
       setBarcodeStatus('idle');
-      setEstimate(found);
+      setChecked(found);
     } catch (err) {
       setBarcodeStatus('error');
       setBarcodeError(err instanceof BarcodeLookupError ? err.message : t.logFood.barcodeLookupFailed);
@@ -595,6 +604,46 @@ function CameraTab() {
     return <AnalyzingOverlay photoUri={photoUri} />;
   }
 
+  if (checked) {
+    const current = checked;
+    const openAlternative = async (code: string) => {
+      try {
+        const found = await lookupBarcode(code);
+        track('alternative_opened');
+        setCheckedBefore((before) => [...before, current]);
+        setChecked(found);
+      } catch (err) {
+        Alert.alert(
+          t.logFood.scanFailedTitle,
+          err instanceof BarcodeLookupError ? err.message : t.logFood.barcodeLookupFailed
+        );
+      }
+    };
+    const previous = checkedBefore[checkedBefore.length - 1];
+    return (
+      // Keyed by product so each one opens scrolled to the top.
+      <ScrollView key={current.product.code} contentContainerStyle={styles.tabContent}>
+        <ProductCheck
+          result={current}
+          onOpenProduct={openAlternative}
+          onBack={
+            previous
+              ? () => {
+                  setChecked(previous);
+                  setCheckedBefore((before) => before.slice(0, -1));
+                }
+              : undefined
+          }
+          onScanAnother={() => {
+            setChecked(null);
+            setCheckedBefore([]);
+            lastScanRef.current = null;
+          }}
+        />
+      </ScrollView>
+    );
+  }
+
   if (estimate) {
     return (
       <ScrollView contentContainerStyle={styles.tabContent}>
@@ -602,7 +651,7 @@ function CameraTab() {
           estimate={estimate}
           onChange={setEstimate}
           saving={saving}
-          apiKey={apiKey}
+          apiKey={isPremium ? apiKey : null}
           photoUri={photoUri}
           onDiscard={() => {
             setEstimate(null);
@@ -664,11 +713,13 @@ function CameraTab() {
           {SCAN_MODES.map((mode) => {
             const meta = SCAN_MODE_META[mode];
             const active = mode === scanMode;
+            const locked = !isPremium && mode !== 'barcode';
             return (
               <Pressable key={mode} style={styles.modePillButton} onPress={() => selectMode(mode)} hitSlop={4}>
                 <meta.Icon size={18} color={active ? colors.ink : colors.textMuted} />
                 <Text style={[styles.modePillLabel, active && styles.modePillLabelActive]}>
                   {meta.label}
+                  {locked ? ' 🔒' : ''}
                 </Text>
               </Pressable>
             );
@@ -1023,7 +1074,7 @@ function ManualTab() {
 }
 
 function AskTab() {
-  const { plan, today, t } = useApp();
+  const { plan, today, profile, t } = useApp();
   const { save, apiKey, isPremium } = useSaveEntry();
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
@@ -1056,6 +1107,7 @@ function AskTab() {
         ...remaining,
         question: question.trim() || 'What can I eat right now?',
         avoid: refresh && suggestions ? suggestions.map((s) => s.name) : undefined,
+        diet: profile?.diet,
       });
       setSuggestions(result);
     } catch (err) {

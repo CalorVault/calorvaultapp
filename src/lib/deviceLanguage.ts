@@ -39,6 +39,12 @@ export function deviceLanguage(): LanguageCode {
   return DEFAULT_LANGUAGE;
 }
 
+// The phone's region as a two-letter code such as "IE", if it has one.
+export function deviceRegion(): string | undefined {
+  const region = phoneLocales().find((locale) => locale.regionCode)?.regionCode;
+  return region ? region.toUpperCase() : undefined;
+}
+
 // Voice recognition locale for the app's language, keeping the phone's own
 // region (e.g. en-IE) when it matches so accents are recognised better.
 // Built from language + region only (zh-Hans-CN becomes zh-CN), which is the

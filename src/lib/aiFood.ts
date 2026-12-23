@@ -1,7 +1,7 @@
 import { LANGUAGES } from '../i18n/languages';
 import Purchases from 'react-native-purchases';
 import { getCached, getInstallId, getLanguage, setCached } from '../storage/db';
-import { NutrientEstimate } from '../types';
+import { Diet, NutrientEstimate } from '../types';
 import { parseMicros } from './nutrients';
 import { AI_PROXY_KEY, BUILT_IN_SUPABASE_ANON_KEY, BUILT_IN_SUPABASE_URL } from './config';
 import { isPurchasesSupported } from './purchases';
@@ -338,6 +338,7 @@ export interface SuggestMealsParams {
   fatG: number;
   question?: string;
   avoid?: string[];
+  diet?: Diet;
 }
 
 export async function suggestMeals(
@@ -352,6 +353,9 @@ export async function suggestMeals(
   ];
   if (params.question?.trim()) {
     lines.push(`User's question: "${params.question.trim()}"`);
+  }
+  if (params.diet && params.diet !== 'classic') {
+    lines.push(`The user is ${params.diet}: only suggest ${params.diet} meals.`);
   }
   if (params.avoid && params.avoid.length > 0) {
     lines.push(`Don't repeat these meals, suggest different ones: ${params.avoid.join(', ')}.`);

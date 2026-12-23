@@ -12,10 +12,13 @@ import { WeekStrip } from '../components/WeekStrip';
 import { useApp } from '../context/AppContext';
 import { useWeekDays } from '../hooks/useWeekDays';
 import { goalLabels } from '../lib/goalLabels';
+import { askForReviewAfterStreak, REVIEW_STREAK_DAYS } from '../lib/reviewPrompt';
 import { HomeScreenNavigationProp } from '../navigation/types';
 import { getDayLog, todayIso, WATER_CUP_ML } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
 import { DayLog } from '../types';
+
+const REVIEW_DELAY_MS = 1500;
 
 export function HomeScreen() {
   const { profile, plan, today, deleteFood, t, waterMl, waterTargetMl, addWater } = useApp();
@@ -63,6 +66,16 @@ export function HomeScreen() {
     }
     return count;
   }, [weekDays]);
+
+  // A week of logging in a row: ask once for an App Store rating, a moment
+  // after Home appears (e.g. after saving that day's food), never mid-logging.
+  useFocusEffect(
+    useCallback(() => {
+      if (streak < REVIEW_STREAK_DAYS) return;
+      const timer = setTimeout(() => askForReviewAfterStreak(streak), REVIEW_DELAY_MS);
+      return () => clearTimeout(timer);
+    }, [streak])
+  );
 
   const target = plan?.calorieTarget ?? 2000;
   const goalLabel = profile ? goalLabels(t)[profile.goal] : t.goals.gettingStarted;

@@ -38,6 +38,7 @@ const KEYS = {
   hiddenPosts: 'kailo:hiddenPosts',
   installId: 'kailo:installId',
   accountPromptSeen: 'kailo:accountPromptSeen',
+  streakReviewAsked: 'kailo:streakReviewAsked',
   cachePrefix: 'kailo:cache:',
 };
 
@@ -274,6 +275,15 @@ export async function hasSeenAccountPrompt(): Promise<boolean> {
 
 export async function markAccountPromptSeen(): Promise<void> {
   await safeSetItem(KEYS.accountPromptSeen, '1');
+}
+
+// The App Store rating request after a week-long logging streak happens once.
+export async function hasAskedStreakReview(): Promise<boolean> {
+  return (await safeGetItem(KEYS.streakReviewAsked)) === '1';
+}
+
+export async function markStreakReviewAsked(): Promise<void> {
+  await safeSetItem(KEYS.streakReviewAsked, '1');
 }
 
 export async function isLanguageAutomatic(): Promise<boolean> {
