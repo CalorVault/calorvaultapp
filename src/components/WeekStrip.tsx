@@ -35,24 +35,19 @@ export function WeekStrip({ days, selectedDate, onSelect }: Props) {
             <Text style={[styles.dayLabel, selected && styles.dayLabelSelected]}>
               {day.dayLabel}
             </Text>
-            <View
-              style={[
-                styles.dateCircle,
-                logged && styles.dateCircleLogged,
-                selected && styles.dateCircleSelected,
-                isFuture && !selected && styles.dateCircleFuture,
-              ]}
-            >
+            <View style={[styles.dateCircle, selected && styles.dateCircleSelected]}>
               <Text
                 style={[
                   styles.dateNum,
-                  logged && styles.dateNumLogged,
+                  (logged || !isFuture) && styles.dateNumPast,
                   selected && styles.dateNumSelected,
                 ]}
               >
                 {Number(day.date.slice(-2))}
               </Text>
             </View>
+            {/* An orange dot marks days with food logged, like Calendar's event dots. */}
+            <View style={[styles.loggedDot, day.hasEntries && styles.loggedDotOn]} />
           </Pressable>
         );
       })}
@@ -67,51 +62,50 @@ const styles = StyleSheet.create({
   },
   dayColumn: {
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
+    gap: 6,
+    paddingTop: spacing.xs,
+    paddingHorizontal: 2,
   },
   dayLabel: {
     color: colors.textMuted,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   dayLabelSelected: {
     color: colors.text,
+    fontWeight: '600',
   },
   dateCircle: {
     width: 36,
     height: 36,
     borderRadius: radius.full,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dateCircleLogged: {
-    borderColor: colors.primary,
-    borderStyle: 'solid',
-  },
-  dateCircleFuture: {
-    borderColor: colors.border,
-    borderStyle: 'dashed',
-  },
   dateCircleSelected: {
-    borderColor: colors.ink,
-    borderWidth: 2,
-    borderStyle: 'solid',
+    backgroundColor: colors.ink,
   },
   dateNum: {
     color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
-  dateNumLogged: {
+  dateNumPast: {
     color: colors.text,
   },
   dateNumSelected: {
-    color: colors.ink,
-    fontWeight: '700',
+    color: colors.white,
+    fontWeight: '600',
+  },
+  loggedDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    marginTop: -2,
+    backgroundColor: 'transparent',
+  },
+  loggedDotOn: {
+    backgroundColor: colors.accent,
   },
 });

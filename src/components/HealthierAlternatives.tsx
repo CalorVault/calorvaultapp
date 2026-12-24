@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   header: { gap: 2, paddingHorizontal: spacing.lg },
-  title: { fontSize: 17, fontWeight: '800', color: colors.text },
+  title: { fontSize: 17, fontWeight: '600', color: colors.text },
   hint: { fontSize: 13, color: colors.textMuted },
   row: { paddingHorizontal: spacing.lg, gap: CARD_GAP },
   altCard: {
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   },
   image: { width: 92, height: 92 },
   body: { flexGrow: 1, padding: 10, gap: 4 },
-  name: { fontSize: 14, lineHeight: 18, minHeight: 36, fontWeight: '700', color: colors.text },
+  name: { fontSize: 14, lineHeight: 18, minHeight: 36, fontWeight: '600', color: colors.text },
   brand: { fontSize: 12, lineHeight: 16, fontWeight: '600', color: colors.textMuted },
   scorePill: {
     flexDirection: 'row',
@@ -179,8 +179,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
-  scoreNumber: { fontSize: 15, fontWeight: '800', color: GOOD_GREEN },
-  scoreBand: { fontSize: 11, fontWeight: '700', color: GOOD_GREEN },
+  scoreNumber: { fontSize: 15, fontWeight: '600', color: GOOD_GREEN },
+  scoreBand: { fontSize: 11, fontWeight: '600', color: GOOD_GREEN },
   openingCover: {
     position: 'absolute',
     top: 0,

@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   },
   wordmark: {
     fontSize: 36,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   wordmarkCalor: {
     color: colors.ink,

@@ -109,13 +109,13 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.lg,
     overflow: 'hidden',
   },
-  wordmark: { fontSize: 15, fontWeight: '800' },
+  wordmark: { fontSize: 15, fontWeight: '600' },
   wordmarkCalor: { color: colors.white },
   wordmarkVault: { color: colors.accent },
   date: {
     color: '#9CA3AF',
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: 1,
     marginTop: 4,
   },
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   },
   ringSvg: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
   ringCenter: { alignItems: 'center' },
-  ringNum: { color: '#fff', fontSize: 34, fontWeight: '800' },
+  ringNum: { color: '#fff', fontSize: 34, fontWeight: '700' },
   ringLabel: { color: '#D1D5DB', fontSize: 11, marginTop: 2 },
   macroRow: {
     flexDirection: 'row',
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  macroVal: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  macroVal: { color: '#fff', fontSize: 14, fontWeight: '600' },
   macroLabel: { color: '#9CA3AF', fontSize: 9 },
   streakPill: {
     marginTop: 'auto',
@@ -155,5 +155,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
   },
-  streakText: { color: '#F0A576', fontSize: 12, fontWeight: '700' },
+  streakText: { color: '#F0A576', fontSize: 12, fontWeight: '600' },
 });

@@ -10,6 +10,11 @@ const ja: Translations = {
     done: "完了",
     settings: "設定",
   },
+  errors: {
+    network: "現在接続できません。インターネット接続を確認して、もう一度お試しください。",
+    server: "CalorVault は現在混み合っています。1分ほどしてからもう一度お試しください。",
+    generic: "問題が発生しました。もう一度お試しください。",
+  },
   nav: {
     home: "ホーム",
     progress: "進捗",
@@ -175,7 +180,7 @@ const ja: Translations = {
       eatingOut: "外食の料理を撮影してカロリーを推定",
     },
     letsGo: "はじめる",
-    tryTitle: "CalorVault Premiumを無料でお試しください",
+    tryTitle: "ぜひ無料でお試しください",
     trySubtitle: "{days}日間、すべての機能が使えます。",
     tryToday: "今日",
     tryTodayText: "写真・音声での記録とAIの食事アイデアが使えるようになります。",
@@ -507,6 +512,7 @@ const ja: Translations = {
     tabs: { scan: "スキャン", voice: "音声", manual: "手入力", ask: "質問", recent: "最近" },
     scanModes: { auto: "自動", meal: "食事", barcode: "バーコード", label: "成分表示", drink: "飲み物" },
     scannerSuffix: "スキャナー",
+    healthScoreScanner: "ヘルススコアスキャナー",
     needCameraPermission: "CalorVaultはカメラを使って食事やバーコードをスキャンします。",
     grantCameraAccess: "続ける",
     cameraTurnedOff: "カメラへのアクセスがオフになっています。「設定」でオンにできます。",

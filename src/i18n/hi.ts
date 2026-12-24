@@ -10,6 +10,11 @@ const hi: Translations = {
     done: "हो गया",
     settings: "सेटिंग्स",
   },
+  errors: {
+    network: "अभी कनेक्ट नहीं हो पा रहा है। अपना इंटरनेट कनेक्शन जाँचें और फिर से कोशिश करें।",
+    server: "CalorVault अभी व्यस्त है। कृपया एक मिनट बाद फिर से कोशिश करें।",
+    generic: "कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।",
+  },
   nav: {
     home: "होम",
     progress: "प्रगति",
@@ -175,7 +180,7 @@ const hi: Translations = {
       eatingOut: "कैलोरी का अनुमान लगाने के लिए रेस्टोरेंट के खाने की फ़ोटो लें",
     },
     letsGo: "चलिए शुरू करें",
-    tryTitle: "हम चाहते हैं कि आप CalorVault Premium मुफ़्त में आज़माएं",
+    tryTitle: "हम चाहते हैं कि आप इसे मुफ़्त में आज़माएं",
     trySubtitle: "{days} दिनों तक सब कुछ अनलॉक।",
     tryToday: "आज",
     tryTodayText: "फ़ोटो और आवाज़ से दर्ज करना और AI मील आइडिया अनलॉक करें।",
@@ -507,6 +512,7 @@ const hi: Translations = {
     tabs: { scan: "स्कैन", voice: "आवाज़", manual: "मैन्युअल", ask: "पूछें", recent: "हाल के" },
     scanModes: { auto: "ऑटो", meal: "खाना", barcode: "बारकोड", label: "लेबल", drink: "ड्रिंक" },
     scannerSuffix: "स्कैनर",
+    healthScoreScanner: "हेल्थ स्कोर स्कैनर",
     needCameraPermission: "CalorVault आपका खाना और बारकोड स्कैन करने के लिए कैमरे का उपयोग करता है।",
     grantCameraAccess: "जारी रखें",
     cameraTurnedOff: "कैमरा एक्सेस बंद है। आप इसे सेटिंग्स में चालू कर सकते हैं।",

@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import { captureAndShareCard } from '../lib/shareCard';
 import { RootStackParamList } from '../navigation/types';
 import { colors, radius, spacing } from '../theme';
+import { friendlyError } from '../lib/errors';
 
 export function ShareDayScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'ShareDay'>>();
@@ -18,7 +19,7 @@ export function ShareDayScreen() {
     try {
       await captureAndShareCard(cardRef);
     } catch (err) {
-      Alert.alert(t.shareCard.shareFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.shareCard.shareFailedTitle, friendlyError(err, t));
     } finally {
       setSharing(false);
     }
@@ -78,5 +79,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minWidth: 200,
   },
-  shareButtonText: { color: colors.background, fontWeight: '700', fontSize: 16 },
+  shareButtonText: { color: colors.background, fontWeight: '600', fontSize: 16 },
 });

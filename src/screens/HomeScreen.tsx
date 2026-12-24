@@ -273,10 +273,10 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   streakIcon: { fontSize: 14 },
-  streakText: { color: colors.text, fontWeight: '700', fontSize: 13 },
+  streakText: { color: colors.text, fontWeight: '600', fontSize: 13 },
   wordmark: {
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   wordmarkCalor: {
     color: colors.ink,
@@ -288,12 +288,12 @@ const styles = StyleSheet.create({
   dateHeading: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   sectionTitle: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },

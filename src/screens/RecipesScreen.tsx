@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  ImageSourcePropType,
   Pressable,
   StyleSheet,
   Text,
@@ -15,23 +16,27 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SHADED_GRADIENT } from '../components/GradientCard';
 import { RECIPES } from '../data/recipes';
 import { recipeImage } from '../data/recipePhotos';
-import { CarbsIcon, FatIcon, ProteinIcon } from '../components/NutritionIcons';
-import { BookmarkIcon, BowlIcon, MealIcon, PlanDayIcon, SearchIcon, SettingsIcon } from '../components/NavIcons';
+import { BookmarkIcon, PlanDayIcon, SearchIcon, SettingsIcon } from '../components/NavIcons';
 import { useApp } from '../context/AppContext';
 import { Translations } from '../i18n';
 import { searchRecipes } from '../lib/recipeApi';
 import { RecipesScreenNavigationProp } from '../navigation/types';
 import { colors, radius, spacing } from '../theme';
 import { Recipe, RecipeCategory } from '../types';
+import { friendlyError } from '../lib/errors';
 
-function categories(
-  t: Translations
-): { value: RecipeCategory; label: string; emoji: string; tint: string }[] {
-  return [
-    { value: 'breakfast', label: t.recipes.categories.breakfast, emoji: '🍳', tint: '#FDECC8' },
-    { value: 'lunch', label: t.recipes.categories.lunch, emoji: '🥗', tint: '#DCE9FB' },
-    { value: 'dinner', label: t.recipes.categories.dinner, emoji: '🍔', tint: '#DDF0E4' },
-  ];
+// A photo from the app's own recipes for each meal.
+const CATEGORY_PHOTO: Record<'breakfast' | 'lunch' | 'dinner', string> = {
+  breakfast: 'pancakes-berries',
+  lunch: 'chicken-caesar',
+  dinner: 'salmon-potatoes',
+};
+
+function categories(t: Translations): { value: RecipeCategory; label: string; image: ImageSourcePropType | null }[] {
+  return (['breakfast', 'lunch', 'dinner'] as const).map((value) => {
+    const recipe = RECIPES.find((r) => r.id === CATEGORY_PHOTO[value]);
+    return { value, label: t.recipes.categories[value], image: recipe ? recipeImage(recipe) : null };
+  });
 }
 
 export function RecipesScreen() {
@@ -85,7 +90,7 @@ export function RecipesScreen() {
         if (id === requestId.current) setApiResults(results);
       } catch (err) {
         if (id === requestId.current) {
-          setError(err instanceof Error ? err.message : t.recipes.searchFailed);
+          setError(friendlyError(err, t, t.recipes.searchFailed));
         }
       } finally {
         if (id === requestId.current) setLoading(false);
@@ -125,7 +130,6 @@ export function RecipesScreen() {
           <View>
             <View style={styles.topBar}>
               <View style={styles.titleRow}>
-                <BowlIcon size={26} color={colors.accent} />
                 <Text style={styles.title}>{t.recipes.title}</Text>
               </View>
               <Pressable
@@ -186,37 +190,43 @@ export function RecipesScreen() {
               </Pressable>
             )}
 
-            <View style={styles.subTabRow}>
-              <Pressable style={styles.subTabButton} onPress={() => setSubTab('discover')}>
-                <Text style={[styles.subTabText, subTab === 'discover' && styles.subTabTextActive]}>
-                  {t.recipes.discover}
-                </Text>
-                {subTab === 'discover' && <View style={styles.subTabUnderline} />}
-              </Pressable>
-              <Pressable style={styles.subTabButton} onPress={() => setSubTab('saved')}>
-                <Text style={[styles.subTabText, subTab === 'saved' && styles.subTabTextActive]}>
-                  {t.recipes.saved}
-                </Text>
-                {subTab === 'saved' && <View style={styles.subTabUnderline} />}
-              </Pressable>
-              <Pressable style={styles.subTabButton} onPress={() => setSubTab('macros')}>
-                <Text style={[styles.subTabText, subTab === 'macros' && styles.subTabTextActive]}>
-                  {t.recipes.byMacros}
-                </Text>
-                {subTab === 'macros' && <View style={styles.subTabUnderline} />}
-              </Pressable>
+            <View style={styles.segmented}>
+              {(
+                [
+                  ['discover', t.recipes.discover],
+                  ['saved', t.recipes.saved],
+                  ['macros', t.recipes.byMacros],
+                ] as const
+              ).map(([value, label]) => {
+                const active = subTab === value;
+                return (
+                  <Pressable
+                    key={value}
+                    style={[styles.segment, active && styles.segmentActive]}
+                    onPress={() => setSubTab(value)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={[styles.segmentText, active && styles.segmentTextActive]} numberOfLines={1}>
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             {subTab !== 'macros' && (
               <View style={styles.searchBar}>
+                <SearchIcon size={18} color="#8E8E93" />
                 <TextInput
                   style={styles.searchInput}
                   placeholder={t.recipes.searchPlaceholder}
-                  placeholderTextColor={colors.textMuted}
+                  placeholderTextColor="#8E8E93"
                   value={query}
                   onChangeText={setQuery}
+                  returnKeyType="search"
+                  clearButtonMode="while-editing"
                 />
-                <SearchIcon size={18} color={colors.textMuted} />
               </View>
             )}
 
@@ -279,21 +289,14 @@ export function RecipesScreen() {
                   return (
                     <Pressable
                       key={c.value}
-                      style={styles.categoryItem}
+                      style={({ pressed }) => [styles.categoryTile, active && styles.categoryTileActive, pressed && styles.pressedDim]}
                       onPress={() => setCategory(active ? null : c.value)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
                     >
-                      <View
-                        style={[
-                          styles.categoryCircle,
-                          { backgroundColor: c.tint },
-                          active && styles.categoryCircleActive,
-                        ]}
-                      >
-                        <Text style={styles.categoryEmoji}>{c.emoji}</Text>
-                      </View>
-                      <Text style={[styles.categoryLabel, active && styles.categoryLabelActive]}>
-                        {c.label}
-                      </Text>
+                      {c.image && <Image source={c.image} style={styles.categoryImage} resizeMode="cover" />}
+                      <View style={styles.categoryShade} />
+                      <Text style={styles.categoryLabel}>{c.label}</Text>
                     </Pressable>
                   );
                 })}
@@ -387,35 +390,31 @@ function RecipeCard({
         </View>
       )}
       <View style={styles.cardInfo}>
-        <Text style={styles.cardName} numberOfLines={1}>
+        <Text style={styles.cardName} numberOfLines={2}>
           {recipe.name}
         </Text>
-        <Text style={styles.cardTime}>{recipe.timeMinutes} {t.recipes.minutes}</Text>
+        <Text style={styles.cardMeta}>
+          {recipe.calories} kcal · {recipe.timeMinutes} {t.recipes.minutes}
+        </Text>
         <View style={styles.macroRow}>
-          <View style={styles.macroItem}>
-            <CarbsIcon size={11} color={colors.carbs} />
-            <Text style={[styles.macroText, { color: colors.carbs }]}>{recipe.carbsG}g</Text>
-          </View>
-          <View style={styles.macroItem}>
-            <FatIcon size={11} color={colors.fat} />
-            <Text style={[styles.macroText, { color: colors.fat }]}>{recipe.fatG}g</Text>
-          </View>
-          <View style={styles.macroItem}>
-            <ProteinIcon size={11} color={colors.protein} />
-            <Text style={[styles.macroText, { color: colors.protein }]}>{recipe.proteinG}g</Text>
-          </View>
+          <Macro letter="P" grams={recipe.proteinG} color={colors.protein} />
+          <Macro letter="C" grams={recipe.carbsG} color={colors.carbs} />
+          <Macro letter="F" grams={recipe.fatG} color={colors.fat} />
         </View>
       </View>
-      <View style={styles.cardRight}>
-        <View style={styles.caloriePill}>
-          <MealIcon size={12} color={colors.text} />
-          <Text style={styles.calorieText}>{recipe.calories}</Text>
-        </View>
-        <Pressable onPress={onToggleSave} hitSlop={10} style={styles.bookmarkButton}>
-          <BookmarkIcon size={16} color={colors.textMuted} filled={saved} />
-        </Pressable>
-      </View>
+      <Pressable onPress={onToggleSave} hitSlop={12} style={styles.bookmarkButton}>
+        <BookmarkIcon size={18} color={saved ? colors.text : '#AEAEB2'} filled={saved} />
+      </Pressable>
     </Pressable>
+  );
+}
+
+function Macro({ letter, grams, color }: { letter: string; grams: number; color: string }) {
+  return (
+    <Text style={styles.macroText}>
+      <Text style={[styles.macroLetter, { color }]}>{letter} </Text>
+      {grams}g
+    </Text>
   );
 }
 
@@ -439,7 +438,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   planBannerText: { flex: 1, gap: 2 },
-  planBannerTitle: { color: colors.white, fontSize: 16, fontWeight: '700' },
+  planBannerTitle: { color: colors.white, fontSize: 16, fontWeight: '600' },
   planBannerCopy: { color: colors.white, fontSize: 13, opacity: 0.85 },
   planBannerChevron: { color: colors.white, fontSize: 26, fontWeight: '600' },
   pressedDim: { opacity: 0.6 },
@@ -457,8 +456,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 26,
+    fontSize: 34,
     fontWeight: '700',
+    letterSpacing: 0.2,
   },
   settingsButton: {
     width: 36,
@@ -473,72 +473,78 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  subTabRow: {
+  // The iPhone's segmented control: a grey track with the chosen part raised in white.
+  segmented: {
     flexDirection: 'row',
-    gap: spacing.xl,
     marginTop: spacing.lg,
+    padding: 2,
+    borderRadius: 10,
+    borderCurve: 'continuous',
+    backgroundColor: '#E3E3E8',
   },
-  subTabButton: {
-    paddingBottom: spacing.sm,
+  segment: {
+    flex: 1,
+    height: 32,
+    borderRadius: 8,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
   },
-  subTabText: {
-    color: colors.textMuted,
-    fontSize: 16,
-    fontWeight: '600',
+  segmentActive: {
+    backgroundColor: colors.surface,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
   },
-  subTabTextActive: {
-    color: colors.text,
-  },
-  subTabUnderline: {
-    marginTop: 6,
-    height: 2,
-    backgroundColor: colors.text,
-  },
+  segmentText: { color: colors.text, fontSize: 14, fontWeight: '500' },
+  segmentTextActive: { fontWeight: '600' },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 2,
-    marginTop: spacing.lg,
+    gap: 8,
+    height: 40,
+    paddingHorizontal: 10,
+    borderRadius: 11,
+    borderCurve: 'continuous',
+    backgroundColor: '#E3E3E8',
+    marginTop: spacing.md,
   },
   searchInput: {
     flex: 1,
+    height: 40,
     color: colors.text,
-    fontSize: 15,
+    fontSize: 17,
   },
   categoryRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: spacing.lg,
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
-  categoryItem: {
-    alignItems: 'center',
-    gap: spacing.xs,
+  categoryTile: {
+    flex: 1,
+    height: 92,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    padding: 10,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 2.5,
+    borderColor: 'transparent',
   },
-  categoryCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  categoryCircleActive: {
-    borderWidth: 2,
-    borderColor: colors.text,
-  },
-  categoryEmoji: { fontSize: 24 },
+  categoryTileActive: { borderColor: colors.accent },
+  categoryImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  categoryShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
   categoryLabel: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  categoryLabelActive: {
-    color: colors.text,
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    textShadowColor: 'rgba(0,0,0,0.35)',
+    textShadowRadius: 6,
   },
   apiPrompt: {
     marginTop: spacing.lg,
@@ -587,7 +593,7 @@ const styles = StyleSheet.create({
   },
   macroFindButtonText: {
     color: colors.white,
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 15,
   },
   apiPromptText: {
@@ -602,78 +608,58 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 22,
     fontWeight: '700',
+    letterSpacing: -0.3,
     marginTop: spacing.xl,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 14,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    marginBottom: spacing.sm,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    borderRadius: 18,
+    borderCurve: 'continuous',
+    padding: 10,
+    marginBottom: 10,
   },
   thumb: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.sm,
+    width: 76,
+    height: 76,
+    borderRadius: 12,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md,
   },
   thumbEmoji: { fontSize: 28 },
-  cardInfo: { flex: 1 },
+  cardInfo: { flex: 1, gap: 3 },
   cardName: {
     color: colors.text,
-    fontWeight: '700',
-    fontSize: 15,
+    fontWeight: '600',
+    fontSize: 16,
+    letterSpacing: -0.2,
   },
-  cardTime: {
+  cardMeta: {
     color: colors.textMuted,
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
   },
   macroRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: 6,
-  },
-  macroItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
+    gap: 12,
+    marginTop: 2,
   },
   macroText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  cardRight: {
-    alignItems: 'flex-end',
-    gap: spacing.sm,
-  },
-  caloriePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-  },
-  calorieText: {
     color: colors.text,
-    fontWeight: '700',
     fontSize: 13,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
+  macroLetter: { fontWeight: '700' },
   bookmarkButton: {
-    padding: 2,
+    alignSelf: 'flex-start',
+    padding: 6,
   },
   loadingIndicator: {
     marginTop: spacing.xl,

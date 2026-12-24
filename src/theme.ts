@@ -1,26 +1,27 @@
 export const colors = {
-  background: '#F3F4F6',
+  background: '#F2F2F7',
   surface: '#FFFFFF',
-  surfaceAlt: '#F0F1F4',
-  border: '#E7E9EE',
+  surfaceAlt: '#EFEFF2',
+  border: '#E5E5EA',
   // Black and orange throughout, matching the CalorVault logo. `primary` is
   // the main action colour (buttons, active states); `primaryDark` is for text
-  // on `primaryMuted` highlight backgrounds.
-  primary: '#111827',
+  // on `primaryMuted` highlight backgrounds. Greys and the macro colours follow
+  // Apple's own system colours so the app looks at home on an iPhone.
+  primary: '#1C1C1E',
   primaryDark: '#B94F1D',
   primaryMuted: '#FBE3D3',
   accent: '#D8652C',
   accentDark: '#B94F1D',
   accentMuted: '#FBE3D3',
-  blueMuted: '#DBEAFE',
-  ink: '#111827',
-  protein: '#F43F5E',
-  carbs: '#F97316',
-  fat: '#3B82F6',
-  water: '#38BDF8',
-  danger: '#EF4444',
-  text: '#111827',
-  textMuted: '#6B7280',
+  blueMuted: '#E5F1FF',
+  ink: '#1C1C1E',
+  protein: '#FF375F',
+  carbs: '#FF9500',
+  fat: '#0A84FF',
+  water: '#32ADE6',
+  danger: '#FF3B30',
+  text: '#1C1C1E',
+  textMuted: '#6E6E73',
   white: '#FFFFFF',
 };
 

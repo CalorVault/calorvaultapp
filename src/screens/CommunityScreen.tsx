@@ -38,7 +38,6 @@ import {
   addComment,
   addFriendByUsername,
   blockUser,
-  CommunityError,
   createMyProfile,
   createPost,
   deleteMyAccount,
@@ -70,6 +69,7 @@ import {
 } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
 import { CommunityComment, CommunityPost, CommunityProfile, DayLog, FoodEntry, PostNutrition } from '../types';
+import { friendlyError } from '../lib/errors';
 
 function formatTimestamp(iso: string): string {
   const d = new Date(iso);
@@ -160,6 +160,24 @@ function Avatar({ name, size }: { name: string; size: number }) {
   );
 }
 
+// Above the sign-in form: what Community is for, before anyone is asked for an account.
+const WELCOME_FACES = ['Aoife', 'Jamie', 'Sam'];
+
+function CommunityWelcome({ t }: { t: any }) {
+  return (
+    <View style={styles.welcome}>
+      <View style={styles.welcomeFaces}>
+        {WELCOME_FACES.map((name, i) => (
+          <View key={name} style={[styles.welcomeFace, i > 0 && styles.welcomeFaceOverlap, { zIndex: WELCOME_FACES.length - i }]}>
+            <Avatar name={name} size={56} />
+          </View>
+        ))}
+      </View>
+      <Text style={styles.welcomeText}>{t.onboarding.accountTagline}</Text>
+    </View>
+  );
+}
+
 function timeAgo(iso: string): string {
   const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   if (mins < 1) return 'now';
@@ -237,7 +255,6 @@ function CommunityTopBar({ t, navigation }: { t: any; navigation: CommunityScree
   return (
     <View style={styles.topBar}>
       <View style={styles.titleRow}>
-        <CommunityIcon size={26} color={colors.accent} />
         <Text style={styles.title}>{t.community.title}</Text>
       </View>
       <Pressable
@@ -303,7 +320,14 @@ function CommunityConfigured({
     return (
       <SafeAreaView style={styles.flex} edges={['top']}>
         <CommunityTopBar t={t} navigation={navigation} />
-        <AuthForm url={url} anonKey={anonKey} t={t} onSignedIn={() => setSignedIn(true)} />
+        <AuthForm
+          url={url}
+          anonKey={anonKey}
+          t={t}
+          onSignedIn={() => setSignedIn(true)}
+          initialMode="signUp"
+          header={<CommunityWelcome t={t} />}
+        />
       </SafeAreaView>
     );
   }
@@ -432,7 +456,7 @@ function Feed({
       } catch (err) {
         Alert.alert(
           t.community.addFriendFailedTitle,
-          err instanceof CommunityError || err instanceof Error ? err.message : String(err)
+          friendlyError(err, t)
         );
       } finally {
         onConsumedPendingFriend();
@@ -479,7 +503,7 @@ function Feed({
           } catch (err) {
             Alert.alert(
               t.community.deleteAccountFailedTitle,
-              err instanceof CommunityError || err instanceof Error ? err.message : String(err)
+              friendlyError(err, t)
             );
           }
         },
@@ -498,7 +522,7 @@ function Feed({
     } catch (err) {
       Alert.alert(
         t.community.addFriendFailedTitle,
-        err instanceof CommunityError || err instanceof Error ? err.message : String(err)
+        friendlyError(err, t)
       );
     } finally {
       setAddingFriend(false);
@@ -530,7 +554,7 @@ function Feed({
       setNewUsername('');
       await load();
     } catch (err) {
-      Alert.alert('', err instanceof Error ? err.message : String(err));
+      Alert.alert('', friendlyError(err, t));
     } finally {
       setSavingUsername(false);
     }
@@ -546,7 +570,7 @@ function Feed({
       setPhotoBase64(photo.base64);
       setPhotoPreviewUri(photo.uri);
     } catch (err) {
-      Alert.alert('', err instanceof Error ? err.message : String(err));
+      Alert.alert('', friendlyError(err, t));
     }
   }
 
@@ -566,7 +590,7 @@ function Feed({
     } catch (err) {
       Alert.alert(
         t.community.postFailedTitle,
-        err instanceof CommunityError || err instanceof Error ? err.message : String(err)
+        friendlyError(err, t)
       );
     } finally {
       setPosting(false);
@@ -607,7 +631,7 @@ function Feed({
             track('user_blocked');
             await load();
           } catch (err) {
-            Alert.alert('', err instanceof Error ? err.message : String(err));
+            Alert.alert('', friendlyError(err, t));
           }
         },
       },
@@ -619,7 +643,7 @@ function Feed({
       await unblockUser(url, anonKey, userId);
       await load();
     } catch (err) {
-      Alert.alert('', err instanceof Error ? err.message : String(err));
+      Alert.alert('', friendlyError(err, t));
     }
   }
 
@@ -632,7 +656,7 @@ function Feed({
         await action();
         await load();
       } catch (err) {
-        Alert.alert('', err instanceof Error ? err.message : String(err));
+        Alert.alert('', friendlyError(err, t));
       }
     }
     if (post.authorId === profile?.id) {
@@ -1204,7 +1228,7 @@ function ActivityRow({
       const fresh = await listComments(url, anonKey, post.id);
       setComments(fresh);
     } catch (err) {
-      Alert.alert('', err instanceof Error ? err.message : String(err));
+      Alert.alert('', friendlyError(err, t));
     } finally {
       setSendingComment(false);
     }
@@ -1223,7 +1247,7 @@ function ActivityRow({
             setComments((prev) => prev.filter((c) => c.id !== comment.id));
             Alert.alert(t.community.reportDoneTitle, t.community.reportDoneMsg);
           } catch (err) {
-            Alert.alert('', err instanceof Error ? err.message : String(err));
+            Alert.alert('', friendlyError(err, t));
           }
         },
       },
@@ -1340,6 +1364,17 @@ function ActivityRow({
 }
 
 const styles = StyleSheet.create({
+  welcome: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.sm },
+  welcomeFaces: { flexDirection: 'row' },
+  welcomeFace: { borderRadius: 31, borderWidth: 3, borderColor: colors.background },
+  welcomeFaceOverlap: { marginLeft: -16 },
+  welcomeText: {
+    color: colors.textMuted,
+    fontSize: 16,
+    lineHeight: 22,
+    textAlign: 'center',
+    maxWidth: 320,
+  },
   pressedDim: { opacity: 0.6 },
   flex: { flex: 1, backgroundColor: colors.background },
   topBar: {
@@ -1356,8 +1391,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 26,
+    fontSize: 34,
     fontWeight: '700',
+    letterSpacing: 0.2,
   },
   settingsButton: {
     width: 36,
@@ -1423,7 +1459,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     alignItems: 'center',
   },
-  primaryButtonText: { color: colors.background, fontWeight: '700' },
+  primaryButtonText: { color: colors.background, fontWeight: '600' },
   secondaryButton: {
     backgroundColor: colors.surfaceAlt,
     borderRadius: radius.md,
@@ -1431,7 +1467,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
   },
-  secondaryButtonText: { color: colors.text, fontWeight: '700' },
+  secondaryButtonText: { color: colors.text, fontWeight: '600' },
   linkButton: { alignItems: 'center', paddingTop: spacing.xs },
   linkButtonText: { color: colors.accent, fontWeight: '600', fontSize: 13 },
   deleteAccountText: { color: colors.danger, fontWeight: '600', fontSize: 13 },
@@ -1451,15 +1487,15 @@ const styles = StyleSheet.create({
   scoreEyebrow: {
     color: colors.accent,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
   scoreRange: { color: 'rgba(255,255,255,0.55)', fontSize: 12, fontWeight: '500' },
   scoreMain: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 10 },
   scoreMainText: { flex: 1 },
-  scoreBig: { color: colors.white, fontSize: 64, fontWeight: '900', letterSpacing: -3, lineHeight: 68 },
-  scorePct: { fontSize: 30, fontWeight: '800', letterSpacing: -1 },
+  scoreBig: { color: colors.white, fontSize: 64, fontWeight: '700', letterSpacing: -3, lineHeight: 68 },
+  scorePct: { fontSize: 30, fontWeight: '700', letterSpacing: -1 },
   scoreCaption: { color: 'rgba(255,255,255,0.6)', fontSize: 13, marginTop: 4 },
   scoreBadgeWrap: { alignItems: 'center', gap: 5, marginBottom: 4 },
   scoreBadge: {
@@ -1471,7 +1507,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scoreBadgeText: { color: colors.white, fontSize: 22, fontWeight: '800' },
+  scoreBadgeText: { color: colors.white, fontSize: 22, fontWeight: '700' },
   scoreStreak: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   scoreBadgeLabel: { color: 'rgba(255,255,255,0.55)', fontSize: 11 },
   barsRow: { flexDirection: 'row', gap: 6, marginTop: 18 },
@@ -1480,7 +1516,7 @@ const styles = StyleSheet.create({
   bar: { width: 14, borderRadius: 7 },
   barTodayRing: { borderWidth: 1.5, borderColor: colors.white, borderRadius: 10, padding: 2 },
   barLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 11, fontWeight: '600' },
-  barLabelToday: { color: colors.white, fontWeight: '800' },
+  barLabelToday: { color: colors.white, fontWeight: '600' },
   scoreDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)', marginTop: 16, marginBottom: 14 },
   scoreFooter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatarStack: { flexDirection: 'row' },
@@ -1495,16 +1531,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scoreFooterText: { flex: 1, color: 'rgba(255,255,255,0.75)', fontSize: 13 },
-  scoreFooterStrong: { color: colors.white, fontWeight: '700' },
+  scoreFooterStrong: { color: colors.white, fontWeight: '600' },
   sectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: spacing.sm,
   },
-  sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
+  sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
   sectionLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  sectionLinkText: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  sectionLinkText: { color: colors.accent, fontSize: 14, fontWeight: '600' },
   activityCard: {
     backgroundColor: colors.surface,
     borderRadius: 24,
@@ -1530,11 +1566,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 9,
   },
-  invitePillText: { color: colors.white, fontWeight: '800', fontSize: 14 },
+  invitePillText: { color: colors.white, fontWeight: '600', fontSize: 14 },
   actRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   actText: { flex: 1, minWidth: 0 },
   actTitle: { color: colors.text, fontSize: 14.5, lineHeight: 20 },
-  actName: { fontWeight: '800' },
+  actName: { fontWeight: '600' },
   actMeta: { color: colors.textMuted, fontSize: 12.5, marginTop: 3 },
   actThumb: { width: 56, height: 56, borderRadius: 14, backgroundColor: colors.surfaceAlt },
   actOpen: { gap: 10, paddingBottom: 14 },
@@ -1548,8 +1584,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
   },
-  sheetTitle: { color: colors.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
-  sheetDone: { color: colors.accent, fontSize: 16, fontWeight: '700' },
+  sheetTitle: { color: colors.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.6 },
+  sheetDone: { color: colors.accent, fontSize: 16, fontWeight: '600' },
   sheetBody: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl * 2 },
   rankCard: {
     backgroundColor: colors.surface,
@@ -1564,14 +1600,14 @@ const styles = StyleSheet.create({
   },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rankRowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
-  rankNumber: { width: 18, color: '#9CA3AF', fontSize: 14, fontWeight: '800' },
+  rankNumber: { width: 18, color: '#9CA3AF', fontSize: 14, fontWeight: '600' },
   rankNumberHot: { color: colors.accent },
   rankText: { flex: 1, minWidth: 0 },
   rankName: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  rankNameMe: { color: colors.accent, fontWeight: '800' },
+  rankNameMe: { color: colors.accent, fontWeight: '600' },
   rankMeta: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 },
   rankMetaText: { color: colors.textMuted, fontSize: 12 },
-  rankScore: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.4 },
+  rankScore: { color: colors.text, fontSize: 17, fontWeight: '600', letterSpacing: -0.4 },
   rankScorePct: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   inviteWide: {
     flexDirection: 'row',
@@ -1582,8 +1618,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     paddingVertical: 15,
   },
-  inviteWideText: { color: colors.white, fontSize: 15, fontWeight: '800' },
-  blockedTitle: { color: colors.textMuted, fontSize: 13, fontWeight: '700', marginTop: spacing.sm },
+  inviteWideText: { color: colors.white, fontSize: 15, fontWeight: '600' },
+  blockedTitle: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginTop: spacing.sm },
   unblockButton: {
     borderRadius: radius.full,
     borderWidth: 1,
@@ -1591,11 +1627,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
   },
-  unblockText: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  unblockText: { color: colors.text, fontSize: 13, fontWeight: '600' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chipRowOverlay: { position: 'absolute', left: 10, bottom: 10, right: 10 },
   chip: { borderRadius: radius.full, paddingHorizontal: 9, paddingVertical: 4 },
-  chipText: { color: colors.white, fontSize: 12, fontWeight: '800' },
+  chipText: { color: colors.white, fontSize: 12, fontWeight: '600' },
   attachBlock: { gap: 6 },
   attachLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   attachRow: { gap: 6 },
@@ -1611,7 +1647,7 @@ const styles = StyleSheet.create({
   attachChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   attachChipText: { color: colors.text, fontSize: 13, fontWeight: '600' },
   attachChipTextActive: { color: colors.white },
-  cardTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  cardTitle: { color: colors.text, fontSize: 17, fontWeight: '600' },
   friendRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   friendInput: { flex: 1 },
   pillInput: {
@@ -1638,9 +1674,9 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     marginTop: spacing.sm,
   },
-  pillButtonText: { color: colors.white, fontWeight: '700', fontSize: 15 },
+  pillButtonText: { color: colors.white, fontWeight: '600', fontSize: 15 },
   avatar: { alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: colors.white, fontWeight: '800' },
+  avatarText: { color: colors.white, fontWeight: '600' },
   addFriendPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1716,12 +1752,12 @@ const styles = StyleSheet.create({
   footer: { alignItems: 'center', gap: 10, paddingTop: spacing.lg },
   footerText: { color: colors.textMuted, fontSize: 12 },
   postMenuButton: { paddingHorizontal: spacing.xs, paddingVertical: 2 },
-  postMenuDots: { color: colors.textMuted, fontSize: 14, fontWeight: '700', letterSpacing: 1 },
+  postMenuDots: { color: colors.textMuted, fontSize: 14, fontWeight: '600', letterSpacing: 1 },
   postActions: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
   postActionButton: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   postActionText: { color: colors.text, fontWeight: '600', fontSize: 14 },
   postCaption: { color: colors.text, fontSize: 14, lineHeight: 20 },
   commentsWrap: { gap: 6, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 },
-  commentAuthor: { fontWeight: '700' },
+  commentAuthor: { fontWeight: '600' },
   commentBody: { color: colors.text, fontSize: 14, lineHeight: 19 },
 });

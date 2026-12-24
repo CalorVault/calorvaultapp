@@ -18,6 +18,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
 import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
@@ -34,7 +35,6 @@ import {
   SparkleIcon,
   TagIcon,
 } from '../components/NavIcons';
-import { LogoScanFrame } from '../components/FlameLogo';
 import { FoodSearch } from '../components/FoodSearch';
 import { ProductCheck } from '../components/ProductCheck';
 import { IconBadge } from '../components/IconBadge';
@@ -55,6 +55,7 @@ import { keepMealPhoto, mealImage } from '../lib/mealPhotos';
 import { getRecentUniqueFoodEntries, todayIso } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
 import { FoodEntry, LogMethod, Micros, NutrientEstimate } from '../types';
+import { friendlyError } from '../lib/errors';
 
 type ScanMode = PhotoScanMode | 'barcode';
 const SCAN_MODES: ScanMode[] = ['auto', 'meal', 'barcode', 'label', 'drink'];
@@ -79,26 +80,43 @@ function wait(ms: number): Promise<void> {
 
 type Tab = LogFoodTab;
 const TABS: Tab[] = ['manual', 'camera', 'voice', 'recent'];
-const TAB_BADGE_SIZE = 30;
+const TAB_ICON_SIZE = 24;
+const TAB_INACTIVE = '#8E8E93';
 
-// Same black, orange and white badges as the + menu, so each way of logging
-// looks the same wherever it appears.
-function tabMeta(t: Translations): Record<Tab, { badge: React.ReactNode; label: string }> {
+type TabIcon = (props: { size?: number; color: string }) => React.ReactElement;
+
+// A viewfinder: the four corners of the scan frame in the logo.
+function ScanTabIcon({ size = 24, color }: { size?: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 8.5V6.5A2.5 2.5 0 0 1 6.5 4h2M15.5 4h2A2.5 2.5 0 0 1 20 6.5v2M20 15.5v2a2.5 2.5 0 0 1-2.5 2.5h-2M8.5 20h-2A2.5 2.5 0 0 1 4 17.5v-2"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+      <Circle cx="12" cy="12" r="2.6" fill={color} />
+    </Svg>
+  );
+}
+
+function ClockTabIcon({ size = 24, color }: { size?: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="12" r="8.5" stroke={color} strokeWidth={2} />
+      <Path d="M12 7.5V12l3 2" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+// Plain glyphs, like the iPhone's own tab bars: dark when chosen, grey otherwise.
+function tabMeta(t: Translations): Record<Tab, { Icon: TabIcon; label: string }> {
   return {
-    camera: {
-      badge: <LogoScanFrame size={TAB_BADGE_SIZE} glyphScale={0.38} />,
-      label: t.logFood.tabs.scan,
-    },
-    voice: { badge: <IconBadge Icon={MicIcon} size={TAB_BADGE_SIZE} />, label: t.logFood.tabs.voice },
-    manual: {
-      badge: <IconBadge Icon={SearchIcon} size={TAB_BADGE_SIZE} />,
-      label: t.quickLog.search,
-    },
-    ask: { badge: <IconBadge Icon={SparkleIcon} size={TAB_BADGE_SIZE} />, label: t.logFood.tabs.ask },
-    recent: {
-      badge: <IconBadge Icon={PlanDayIcon} size={TAB_BADGE_SIZE} />,
-      label: t.logFood.tabs.recent,
-    },
+    camera: { Icon: ScanTabIcon, label: t.logFood.tabs.scan },
+    voice: { Icon: MicIcon, label: t.logFood.tabs.voice },
+    manual: { Icon: SearchIcon, label: t.quickLog.search },
+    ask: { Icon: SparkleIcon, label: t.logFood.tabs.ask },
+    recent: { Icon: ClockTabIcon, label: t.logFood.tabs.recent },
   };
 }
 
@@ -158,20 +176,22 @@ export function LogFoodScreen() {
               ]}
             />
           )}
-          {TABS.map((tabName) => (
-            <Pressable
-              key={tabName}
-              style={({ pressed }) => [styles.tabButton, pressed && styles.tabButtonPressed]}
-              onPress={() => selectTab(tabName)}
-            >
-              <View style={[styles.tabIcon, tab === tabName && styles.tabIconActive]}>
-                {TAB_META[tabName].badge}
-              </View>
-              <Text style={[styles.tabLabel, tab === tabName && styles.tabLabelActive]}>
-                {TAB_META[tabName].label}
-              </Text>
-            </Pressable>
-          ))}
+          {TABS.map((tabName) => {
+            const { Icon, label } = TAB_META[tabName];
+            const active = tab === tabName;
+            return (
+              <Pressable
+                key={tabName}
+                style={({ pressed }) => [styles.tabButton, pressed && styles.tabButtonPressed]}
+                onPress={() => selectTab(tabName)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+              >
+                <Icon size={TAB_ICON_SIZE} color={active ? colors.text : TAB_INACTIVE} />
+                <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       </SafeAreaView>
     </View>
@@ -212,7 +232,7 @@ function ReviewCard({
       });
       setSwapOptions(options);
     } catch (err) {
-      Alert.alert(t.logFood.swapFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.logFood.swapFailedTitle, friendlyError(err, t));
     } finally {
       setSwapping(false);
     }
@@ -518,6 +538,8 @@ function CameraTab() {
   }
 
   const needsApiKey = scanMode !== 'barcode';
+  // Auto reads barcodes too, so a packet gets its Health Score without switching modes.
+  const readsBarcodes = scanMode === 'barcode' || scanMode === 'auto';
 
   function selectMode(mode: ScanMode) {
     if (!isPremium && mode !== 'barcode') {
@@ -549,7 +571,7 @@ function CameraTab() {
       await Promise.all([runPhotoEstimate(photo.base64), wait(MIN_ANALYZING_MS)]);
     } catch (err) {
       setPhotoUri(undefined);
-      Alert.alert(t.logFood.scanFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.logFood.scanFailedTitle, friendlyError(err, t));
     } finally {
       setCapturing(false);
     }
@@ -577,13 +599,15 @@ function CameraTab() {
       await Promise.all([runPhotoEstimate(result.assets[0].base64), wait(MIN_ANALYZING_MS)]);
     } catch (err) {
       setPhotoUri(undefined);
-      Alert.alert(t.logFood.scanFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.logFood.scanFailedTitle, friendlyError(err, t));
     } finally {
       setCapturing(false);
     }
   }
 
   async function handleBarcodeScanned(result: { data: string }) {
+    // A photo is being taken; don't let a barcode in view take over.
+    if (capturing) return;
     const now = Date.now();
     const last = lastScanRef.current;
     if (last && last.code === result.data && now - last.time < BARCODE_RESCAN_MS) return;
@@ -676,14 +700,16 @@ function CameraTab() {
         style={StyleSheet.absoluteFill}
         facing="back"
         enableTorch={torch}
-        barcodeScannerSettings={scanMode === 'barcode' ? { barcodeTypes: BARCODE_TYPES } : undefined}
-        onBarcodeScanned={scanMode === 'barcode' ? handleBarcodeScanned : undefined}
+        barcodeScannerSettings={readsBarcodes ? { barcodeTypes: BARCODE_TYPES } : undefined}
+        onBarcodeScanned={readsBarcodes ? handleBarcodeScanned : undefined}
       />
 
       <SafeAreaView style={styles.scannerOverlay} edges={['bottom']} pointerEvents="box-none">
         <View style={styles.scanFrameWrap} pointerEvents="none">
           <Text style={styles.scanModeLabel}>
-            {SCAN_MODE_META[scanMode].label} {t.logFood.scannerSuffix}
+            {scanMode === 'barcode'
+              ? t.logFood.healthScoreScanner
+              : `${SCAN_MODE_META[scanMode].label} ${t.logFood.scannerSuffix}`}
           </Text>
           <View style={styles.scanFrame}>
             <View style={[styles.scanCorner, styles.scanCornerTL]} />
@@ -691,13 +717,13 @@ function CameraTab() {
             <View style={[styles.scanCorner, styles.scanCornerBL]} />
             <View style={[styles.scanCorner, styles.scanCornerBR]} />
           </View>
-          {scanMode === 'barcode' && barcodeStatus === 'loading' && (
+          {readsBarcodes && barcodeStatus === 'loading' && (
             <View style={styles.scannerStatusPill}>
               <ActivityIndicator color={colors.white} size="small" />
               <Text style={styles.scannerStatusText}>{t.logFood.lookingUp}</Text>
             </View>
           )}
-          {scanMode === 'barcode' && barcodeStatus === 'error' && barcodeError && (
+          {readsBarcodes && barcodeStatus === 'error' && barcodeError && (
             <Pressable style={styles.scannerStatusPill} onPress={() => setBarcodeStatus('idle')} hitSlop={8}>
               <Text style={styles.scannerStatusText}>{barcodeError} {t.logFood.tapToTryAgain}</Text>
             </Pressable>
@@ -784,7 +810,7 @@ function VoiceTab() {
   useSpeechRecognitionEvent('error', (event) => {
     setRecognizing(false);
     if (event.error === 'aborted') return; // user tapped Cancel, not a real error
-    Alert.alert(t.logFood.voiceErrorTitle, event.message ?? event.error);
+    Alert.alert(t.logFood.voiceErrorTitle, friendlyError(new Error(event.message ?? event.error), t));
   });
 
   useEffect(() => {
@@ -838,7 +864,7 @@ function VoiceTab() {
       const result = await estimateNutritionFromText(apiKey, transcript.trim());
       setEstimate(result);
     } catch (err) {
-      Alert.alert(t.logFood.processFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.logFood.processFailedTitle, friendlyError(err, t));
     } finally {
       setProcessing(false);
     }
@@ -978,7 +1004,7 @@ function ManualTab() {
       setFat(String(result.fatG));
       setMicros(result.micros);
     } catch (err) {
-      Alert.alert(t.logFood.lookUpFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.logFood.lookUpFailedTitle, friendlyError(err, t));
     } finally {
       setLookingUp(false);
     }
@@ -1111,7 +1137,7 @@ function AskTab() {
       });
       setSuggestions(result);
     } catch (err) {
-      Alert.alert(t.logFood.askFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.logFood.askFailedTitle, friendlyError(err, t));
     } finally {
       setLoading(false);
     }
@@ -1294,48 +1320,39 @@ function RecentTab() {
 
 const styles = StyleSheet.create({
   backToSearch: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  backToSearchText: { color: colors.accent, fontWeight: '700', fontSize: 15 },
+  backToSearchText: { color: colors.accent, fontWeight: '600', fontSize: 15 },
   flex: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1 },
   tabBarWrap: {
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: -2 },
-    elevation: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#D1D1D6',
   },
   tabBar: {
     flexDirection: 'row',
     marginHorizontal: spacing.sm,
   },
+  // A soft capsule that slides behind the chosen tab.
   tabIndicator: {
     position: 'absolute',
-    top: 6,
-    bottom: 6,
+    top: 5,
+    bottom: 5,
     left: 0,
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.md,
+    backgroundColor: '#EFEFF3',
+    borderRadius: radius.full,
   },
   tabButton: {
     flex: 1,
-    paddingVertical: spacing.sm + 2,
+    paddingTop: 9,
+    paddingBottom: 8,
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
   },
   tabButtonPressed: {
     opacity: 0.6,
   },
-  tabIcon: {
-    opacity: 0.4,
-  },
-  tabIconActive: {
-    opacity: 1,
-  },
-  tabLabel: { color: colors.textMuted, fontWeight: '600', fontSize: 12 },
-  tabLabelActive: { color: colors.ink, fontWeight: '700' },
+  tabLabel: { color: TAB_INACTIVE, fontWeight: '500', fontSize: 11 },
+  tabLabelActive: { color: colors.text, fontWeight: '600' },
   tabContent: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
   center: {
     flex: 1,
@@ -1352,7 +1369,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
-  permissionButtonText: { color: colors.background, fontWeight: '700' },
+  permissionButtonText: { color: colors.background, fontWeight: '600' },
   scannerContainer: { flex: 1, backgroundColor: colors.ink },
   analyzingContainer: {
     flex: 1,
@@ -1397,7 +1414,7 @@ const styles = StyleSheet.create({
   analyzingText: {
     color: colors.white,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   scannerOverlay: {
     flex: 1,
@@ -1414,7 +1431,7 @@ const styles = StyleSheet.create({
   scanModeLabel: {
     color: colors.white,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   scanFrame: {
     width: 260,
@@ -1594,7 +1611,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   reviewCard: { gap: spacing.md },
-  reviewTitle: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  reviewTitle: { color: colors.text, fontSize: 18, fontWeight: '600' },
   reviewPhotoWrap: {
     borderRadius: radius.lg,
     overflow: 'hidden',
@@ -1643,11 +1660,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
-  macroTileLabel: { fontSize: 11, fontWeight: '700' },
+  macroTileLabel: { fontSize: 11, fontWeight: '600' },
   macroTileValue: {
     color: colors.text,
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '600',
     textAlign: 'center',
     padding: 0,
     minWidth: 32,
@@ -1696,7 +1713,7 @@ const styles = StyleSheet.create({
   saveButtonInRow: {
     flex: 2,
   },
-  saveText: { color: colors.background, fontWeight: '700', fontSize: 15 },
+  saveText: { color: colors.background, fontWeight: '600', fontSize: 15 },
   nextButtonDisabled: { opacity: 0.4 },
   swapLink: {
     alignSelf: 'flex-start',
@@ -1719,7 +1736,7 @@ const styles = StyleSheet.create({
   },
   lookupLinkText: {
     color: colors.text,
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 15,
   },
   budgetCard: {
@@ -1731,14 +1748,14 @@ const styles = StyleSheet.create({
   budgetLabel: {
     color: colors.primaryDark,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   budgetBig: {
     color: colors.text,
     fontSize: 32,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: spacing.xs,
   },
   budgetSub: {
@@ -1760,7 +1777,7 @@ const styles = StyleSheet.create({
   },
   suggestionsTitle: {
     color: colors.text,
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 15,
   },
   refreshLink: {
@@ -1807,7 +1824,7 @@ const styles = StyleSheet.create({
   },
   logButtonText: {
     color: colors.background,
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 13,
   },
 });

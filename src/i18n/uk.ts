@@ -10,6 +10,11 @@ const uk: Translations = {
     done: "Готово",
     settings: "Налаштування",
   },
+  errors: {
+    network: "Зараз не вдається підключитися. Перевірте підключення до інтернету й спробуйте ще раз.",
+    server: "CalorVault зараз перевантажений. Спробуйте ще раз за хвилину.",
+    generic: "Щось пішло не так. Спробуйте ще раз.",
+  },
   nav: {
     home: "Головна",
     progress: "Прогрес",
@@ -175,7 +180,7 @@ const uk: Translations = {
       eatingOut: "Фотографуйте страви в ресторані, щоб оцінити калорії",
     },
     letsGo: "Почнімо",
-    tryTitle: "Хочемо, щоб ви спробували CalorVault Premium безкоштовно",
+    tryTitle: "Хочемо, щоб ви спробували безкоштовно",
     trySubtitle: "Усе відкрито на {days} дн.",
     tryToday: "Сьогодні",
     tryTodayText: "Відкрийте запис за фото й голосом та ідеї страв від ШІ.",
@@ -507,6 +512,7 @@ const uk: Translations = {
     tabs: { scan: "Скан", voice: "Голос", manual: "Вручну", ask: "Запитати", recent: "Недавні" },
     scanModes: { auto: "Авто", meal: "Страва", barcode: "Штрихкод", label: "Етикетка", drink: "Напій" },
     scannerSuffix: "Сканер",
+    healthScoreScanner: "Сканер оцінки корисності",
     needCameraPermission: "CalorVault використовує камеру, щоб сканувати їжу та штрихкоди.",
     grantCameraAccess: "Продовжити",
     cameraTurnedOff: "Доступ до камери вимкнено. Його можна увімкнути в Параметрах.",

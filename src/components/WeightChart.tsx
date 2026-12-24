@@ -186,10 +186,10 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  title: { color: PANEL.text, fontSize: 17, fontWeight: '700' },
+  title: { color: PANEL.text, fontSize: 17, fontWeight: '600' },
   headerRight: { alignItems: 'flex-end', gap: 2 },
-  current: { color: PANEL.text, fontSize: 18, fontWeight: '700' },
-  summary: { fontSize: 12, fontWeight: '700' },
+  current: { color: PANEL.text, fontSize: 18, fontWeight: '600' },
+  summary: { fontSize: 12, fontWeight: '600' },
   axisRow: { flexDirection: 'row', justifyContent: 'space-between', paddingLeft: AXIS_WIDTH },
   axisLabel: { color: PANEL.muted, fontSize: 11 },
 });

@@ -10,6 +10,11 @@ const id: Translations = {
     done: "Selesai",
     settings: "Pengaturan",
   },
+  errors: {
+    network: "Tidak bisa terhubung sekarang. Periksa koneksi internet kamu, lalu coba lagi.",
+    server: "CalorVault sedang sibuk. Coba lagi dalam satu menit.",
+    generic: "Terjadi masalah. Coba lagi.",
+  },
   nav: {
     home: "Beranda",
     progress: "Kemajuan",
@@ -175,7 +180,7 @@ const id: Translations = {
       eatingOut: "Foto makanan restoran untuk memperkirakan kalorinya",
     },
     letsGo: "Ayo mulai",
-    tryTitle: "Kami ingin kamu mencoba CalorVault Premium gratis",
+    tryTitle: "Kami ingin kamu mencobanya gratis",
     trySubtitle: "Semua fitur terbuka selama {days} hari.",
     tryToday: "Hari ini",
     tryTodayText: "Buka pencatatan lewat foto dan suara serta ide menu dari AI.",
@@ -507,6 +512,7 @@ const id: Translations = {
     tabs: { scan: "Pindai", voice: "Suara", manual: "Manual", ask: "Tanya", recent: "Terbaru" },
     scanModes: { auto: "Otomatis", meal: "Makanan", barcode: "Barcode", label: "Label", drink: "Minuman" },
     scannerSuffix: "Pemindai",
+    healthScoreScanner: "Pemindai Skor Kesehatan",
     needCameraPermission: "CalorVault menggunakan kamera untuk memindai makanan dan barcode.",
     grantCameraAccess: "Lanjutkan",
     cameraTurnedOff: "Akses kamera dimatikan. Kamu bisa menyalakannya di Pengaturan.",

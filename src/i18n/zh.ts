@@ -10,6 +10,11 @@ const zh: Translations = {
     done: "完成",
     settings: "设置",
   },
+  errors: {
+    network: "暂时无法连接。请检查网络连接后重试。",
+    server: "CalorVault 现在有点忙，请一分钟后再试。",
+    generic: "出了点问题，请重试。",
+  },
   nav: {
     home: "首页",
     progress: "进度",
@@ -175,7 +180,7 @@ const zh: Translations = {
       eatingOut: "拍下餐厅菜品，估算热量",
     },
     letsGo: "开始吧",
-    tryTitle: "我们希望你免费试用 CalorVault Premium",
+    tryTitle: "我们希望你免费试用",
     trySubtitle: "{days} 天内解锁全部功能。",
     tryToday: "今天",
     tryTodayText: "解锁拍照和语音记录，以及 AI 餐食建议。",
@@ -507,6 +512,7 @@ const zh: Translations = {
     tabs: { scan: "扫描", voice: "语音", manual: "手动", ask: "提问", recent: "最近" },
     scanModes: { auto: "自动", meal: "餐食", barcode: "条形码", label: "标签", drink: "饮品" },
     scannerSuffix: "扫描",
+    healthScoreScanner: "健康评分扫描",
     needCameraPermission: "CalorVault 使用相机扫描你的食物和条形码。",
     grantCameraAccess: "继续",
     cameraTurnedOff: "相机权限已关闭。你可以在“设置”中开启。",

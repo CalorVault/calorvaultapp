@@ -27,6 +27,7 @@ import { useApp } from '../context/AppContext';
 import { RootStackParamList } from '../navigation/types';
 import { getDayLogs, lastNDates, todayIso } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
+import { friendlyError } from '../lib/errors';
 
 type Range = 7 | 30;
 
@@ -177,7 +178,7 @@ export function HistoryScreen() {
       await logWeight(Math.round(kg * 10) / 10);
       setWeightInput('');
     } catch (err) {
-      Alert.alert(t.tracking.couldNotLogWeightTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.tracking.couldNotLogWeightTitle, friendlyError(err, t));
     } finally {
       setLoggingWeight(false);
     }
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   container: { padding: spacing.lg, paddingBottom: spacing.xl * 2, gap: spacing.md },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { color: colors.text, fontSize: 26, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 34, fontWeight: '700', letterSpacing: 0.2 },
   rangeToggle: {
     flexDirection: 'row',
     backgroundColor: colors.surfaceAlt,
@@ -377,7 +378,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   detailText: { flex: 1, gap: 2 },
-  detailDate: { color: colors.white, fontWeight: '700', fontSize: 14 },
+  detailDate: { color: colors.white, fontWeight: '600', fontSize: 14 },
   detailValues: { color: '#D1D5DB', fontSize: 13 },
   openDay: {
     backgroundColor: colors.white,
@@ -385,9 +386,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
-  openDayText: { color: colors.ink, fontWeight: '700', fontSize: 13 },
+  openDayText: { color: colors.ink, fontWeight: '600', fontSize: 13 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  cardTitle: { color: colors.text, fontSize: 17, fontWeight: '600' },
   cardMeta: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   targetKey: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   targetKeyLine: { width: 14, height: 1.5, backgroundColor: colors.ink, opacity: 0.55 },
@@ -397,6 +398,7 @@ const styles = StyleSheet.create({
   logWeightRow: { flexDirection: 'row', gap: spacing.sm },
   logWeightInput: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: PANEL.input,
     borderWidth: 1,
     borderColor: PANEL.grid,
@@ -412,5 +414,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logWeightButtonDisabled: { opacity: 0.4 },
-  logWeightButtonText: { color: colors.white, fontWeight: '700' },
+  logWeightButtonText: { color: colors.white, fontWeight: '600' },
 });

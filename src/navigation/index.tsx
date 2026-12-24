@@ -6,7 +6,7 @@ import {
   useNavigationContainerRef,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { QuickLogSheet } from '../components/QuickLogSheet';
@@ -25,18 +25,18 @@ import { DayDetailScreen } from '../screens/DayDetailScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { IntroScreen } from '../screens/IntroScreen';
+import { LanguageScreen } from '../screens/LanguageScreen';
 import { EditEntryScreen } from '../screens/EditEntryScreen';
 import { LogFoodScreen } from '../screens/LogFoodScreen';
 import { MealPlanScreen } from '../screens/MealPlanScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { PaywallScreen } from '../screens/PaywallScreen';
+import { PhotoCreditsScreen } from '../screens/PhotoCreditsScreen';
 import { PremiumOfferScreen } from '../screens/PremiumOfferScreen';
 import { RecipeDetailScreen } from '../screens/RecipeDetailScreen';
 import { RecipesScreen } from '../screens/RecipesScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { ShareDayScreen } from '../screens/ShareDayScreen';
-import { WelcomeScreen } from '../screens/WelcomeScreen';
-import { hasSeenAccountPrompt, markAccountPromptSeen } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
 import { LogFoodTab, MainTabParamList, RootStackParamList } from './types';
 
@@ -81,7 +81,7 @@ function TabBarWithLogButton(props: BottomTabBarProps) {
     if (!route) return null;
     const isFocused = state.routes[state.index]?.key === route.key;
     const Icon = TAB_ICON_COMPONENTS[name];
-    const color = isFocused ? colors.text : colors.textMuted;
+    const color = isFocused ? colors.accent : colors.textMuted;
 
     function onPress() {
       const event = navigation.emit({
@@ -96,7 +96,7 @@ function TabBarWithLogButton(props: BottomTabBarProps) {
 
     return (
       <Pressable key={name} style={styles.tabItem} onPress={onPress}>
-        <Icon size={20} color={color} />
+        <Icon size={22} color={color} />
         <Text style={[styles.tabLabel, { color }]}>{tabLabels[name]}</Text>
       </Pressable>
     );
@@ -124,7 +124,8 @@ function TabBarWithLogButton(props: BottomTabBarProps) {
         accessibilityLabel={t.nav.logFood}
         accessibilityRole="button"
       >
-        <Text style={styles.centerButtonIcon}>+</Text>
+        <View style={styles.plusBarH} />
+        <View style={styles.plusBarV} />
       </Pressable>
       <QuickLogSheet
         visible={showQuickLog}
@@ -154,16 +155,21 @@ function MainTabs() {
   );
 }
 
-function ModalCloseButton({ onPress }: { onPress: () => void }) {
+// `overPhoto`: a white button that stays visible on top of a picture.
+function ModalCloseButton({ onPress, overPhoto }: { onPress: () => void; overPhoto?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
       hitSlop={10}
-      style={({ pressed }) => [styles.modalCloseButton, pressed && styles.modalCloseButtonPressed]}
+      style={({ pressed }) => [
+        styles.modalCloseButton,
+        overPhoto && styles.modalCloseButtonOverPhoto,
+        pressed && styles.modalCloseButtonPressed,
+      ]}
       accessibilityLabel="Close"
       accessibilityRole="button"
     >
-      <CloseIcon size={16} color={colors.textMuted} />
+      <CloseIcon size={16} color={overPhoto ? colors.text : colors.textMuted} />
     </Pressable>
   );
 }
@@ -199,7 +205,6 @@ const linking: LinkingOptions<RootStackParamList> = {
 export function RootNavigator() {
   const { loading, profile, t } = useApp();
   const [showIntro, setShowIntro] = useState(true);
-  const [accountPromptSeen, setAccountPromptSeen] = useState<boolean | null>(null);
   // Set when setup finishes in this session, to show the free-trial offer once.
   const [offerPending, setOfferPending] = useState(false);
   const finishOffer = useCallback(() => setOfferPending(false), []);
@@ -215,32 +220,19 @@ export function RootNavigator() {
     }
   }, [navigationRef]);
 
-  useEffect(() => {
-    hasSeenAccountPrompt()
-      .then(setAccountPromptSeen)
-      .catch(() => setAccountPromptSeen(true));
-  }, []);
-
-  const finishAccountStep = useCallback(() => {
-    setAccountPromptSeen(true);
-    markAccountPromptSeen().catch(() => {});
-  }, []);
-
   if (showIntro) {
     return <IntroScreen onFinish={() => setShowIntro(false)} />;
   }
 
-  if (loading || accountPromptSeen === null) return null;
+  if (loading) return null;
 
-  // Setup first, then the free-trial offer, then the create-account screen once.
+  // Setup first, then the free-trial offer. An account is only asked for when
+  // someone opens Community, the one part of the app that needs it.
   if (!profile) {
     return <OnboardingScreen onComplete={() => setOfferPending(true)} />;
   }
   if (offerPending) {
     return <PremiumOfferScreen onDone={finishOffer} />;
-  }
-  if (!accountPromptSeen) {
-    return <WelcomeScreen onDone={finishAccountStep} />;
   }
 
   return (
@@ -293,10 +285,12 @@ export function RootNavigator() {
             headerShown: true,
             title: '',
             presentation: 'modal',
-            headerStyle: { backgroundColor: colors.background },
+            // The photo runs to the top, with the close button on it.
+            headerTransparent: true,
+            headerShadowVisible: false,
             headerTintColor: colors.text,
             headerLeft: () => (
-              <ModalCloseButton onPress={() => navigation.goBack()} />
+              <ModalCloseButton overPhoto onPress={() => navigation.goBack()} />
             ),
           })}
         />
@@ -321,12 +315,23 @@ export function RootNavigator() {
             headerShown: true,
             title: '',
             presentation: 'modal',
-            headerStyle: { backgroundColor: colors.background },
+            headerStyle: { backgroundColor: colors.surface },
+            headerShadowVisible: false,
             headerTintColor: colors.text,
             headerLeft: () => (
               <ModalCloseButton onPress={() => navigation.goBack()} />
             ),
           })}
+        />
+        <Stack.Screen
+          name="PhotoCredits"
+          component={PhotoCreditsScreen}
+          options={{ headerShown: true, title: t.settings.photoCredits }}
+        />
+        <Stack.Screen
+          name="Language"
+          component={LanguageScreen}
+          options={{ headerShown: true, title: t.settings.languageSection }}
         />
         <Stack.Screen
           name="ShareDay"
@@ -357,6 +362,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: spacing.sm,
   },
+  modalCloseButtonOverPhoto: {
+    width: 32,
+    height: 32,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
   modalCloseButtonPressed: {
     opacity: 0.6,
   },
@@ -364,9 +379,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(60,60,67,0.29)',
+    paddingTop: 6,
   },
   tabGroup: {
     flex: 1,
@@ -382,29 +397,33 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
   },
   tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 10,
+    fontWeight: '500',
   },
+  // The "+" sits inside the bar, level with the tab icons.
   centerButton: {
     position: 'absolute',
     alignSelf: 'center',
-    top: -28,
-    width: 56,
-    height: 56,
-    borderRadius: radius.full,
+    top: 3,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
   },
-  centerButtonIcon: {
-    color: colors.white,
-    fontSize: 30,
-    fontWeight: '600',
-    lineHeight: 32,
+  plusBarH: {
+    position: 'absolute',
+    width: 16,
+    height: 2.5,
+    borderRadius: 1.25,
+    backgroundColor: colors.white,
+  },
+  plusBarV: {
+    position: 'absolute',
+    width: 2.5,
+    height: 16,
+    borderRadius: 1.25,
+    backgroundColor: colors.white,
   },
 });

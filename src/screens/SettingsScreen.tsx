@@ -2,9 +2,11 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import {
+  ActionSheetIOS,
   ActivityIndicator,
   Alert,
-  Linking,
+  KeyboardTypeOptions,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,14 +18,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AI_PROXY_KEY, hasBuiltInBackend } from '../lib/config';
 import { ChevronIcon } from '../components/CommunityIcons';
+import { LogoScanFrame } from '../components/FlameLogo';
+import { GradientCard } from '../components/GradientCard';
 import { BadgeIcon, IconBadge } from '../components/IconBadge';
 import { IdeaIcon, SparkleIcon } from '../components/NavIcons';
 import { useLanguageMode } from '../hooks/useLanguageMode';
 import { useApp } from '../context/AppContext';
 import { isUsageStatsOn, setUsageStats } from '../lib/analytics';
 import { openLegalPage, PRIVACY_POLICY_URL } from '../lib/legal';
-import { RECIPES } from '../data/recipes';
-import { allPhotoCredits } from '../data/recipePhotos';
 import { LANGUAGES } from '../i18n';
 import { exportBackup } from '../lib/dataExport';
 import { openFeedbackBoard } from '../lib/feedback';
@@ -34,8 +36,12 @@ import { RootStackParamList } from '../navigation/types';
 import { clearAllData, getReminderSettings, saveReminderSettings } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
 import { ActivityLevel, Goal, ReminderSettings } from '../types';
+import { friendlyError } from '../lib/errors';
 
 const REMINDER_TIME_PRESETS = ['08:00', '12:00', '18:00', '20:00'];
+// The premium card: black easing into a warm, low glow of the brand orange.
+const PREMIUM_CARD = ['#0E0E10', '#1C1511', '#4A2413'] as const;
+const SEPARATOR = '#D1D1D6';
 
 export function SettingsScreen() {
   const {
@@ -137,23 +143,43 @@ export function SettingsScreen() {
     Alert.alert(t.settings.updatedTitle, t.settings.updatedMsg);
   }
 
-  async function cycleGoal() {
-    const goals: Goal[] = ['lose', 'maintain', 'gain', 'build_muscle'];
-    const next = goals[(goals.indexOf(p.goal) + 1) % goals.length];
-    await updateProfile({ ...p, goal: next });
+  // iPhone shows the choices in a list; elsewhere a tap moves to the next one.
+  function choose<T extends string>(
+    title: string,
+    values: T[],
+    labels: Record<T, string>,
+    current: T,
+    onChoose: (value: T) => void
+  ) {
+    if (Platform.OS !== 'ios') {
+      onChoose(values[(values.indexOf(current) + 1) % values.length]);
+      return;
+    }
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title, options: [...values.map((v) => labels[v]), t.common.cancel], cancelButtonIndex: values.length },
+      (index) => {
+        if (index < values.length && values[index] !== current) onChoose(values[index]);
+      }
+    );
   }
 
-  async function cycleActivity() {
+  function chooseGoal() {
+    const goals: Goal[] = ['lose', 'maintain', 'gain', 'build_muscle'];
+    choose(t.settings.goal, goals, GOAL_LABELS, p.goal, (goal) => updateProfile({ ...p, goal }));
+  }
+
+  function chooseActivity() {
     const levels: ActivityLevel[] = ['sedentary', 'light', 'moderate', 'active', 'very_active'];
-    const next = levels[(levels.indexOf(p.activityLevel) + 1) % levels.length];
-    await updateProfile({ ...p, activityLevel: next });
+    choose(t.settings.activityLevel, levels, ACTIVITY_LABELS, p.activityLevel, (activityLevel) =>
+      updateProfile({ ...p, activityLevel })
+    );
   }
 
   function handleManageSubscription() {
     openManageSubscriptions().catch((err) => {
       Alert.alert(
         t.settings.manageSubscriptionFailedTitle,
-        err instanceof Error ? err.message : String(err)
+        friendlyError(err, t)
       );
     });
   }
@@ -166,7 +192,7 @@ export function SettingsScreen() {
         Alert.alert(t.paywall.restoreFailedTitle, t.paywall.noPurchasesFoundMsg);
       }
     } catch (err) {
-      Alert.alert(t.paywall.restoreFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.paywall.restoreFailedTitle, friendlyError(err, t));
     } finally {
       setRestoringPurchases(false);
     }
@@ -184,7 +210,7 @@ export function SettingsScreen() {
     } catch (err) {
       Alert.alert(
         t.settings.reminderNotSetTitle,
-        err instanceof Error ? err.message : String(err)
+        friendlyError(err, t)
       );
     } finally {
       setSavingReminder(false);
@@ -204,7 +230,7 @@ export function SettingsScreen() {
     try {
       await exportBackup();
     } catch (err) {
-      Alert.alert(t.settings.exportFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.settings.exportFailedTitle, friendlyError(err, t));
     } finally {
       setExporting(false);
     }
@@ -224,242 +250,119 @@ export function SettingsScreen() {
     ]);
   }
 
+  // Builds with CalorVault's own servers don't need people to bring their own
+  // keys, so the key and server boxes only appear in builds without them.
+  const showKeys = !hasBuiltInBackend();
+  const languageName = LANGUAGES.find((l) => l.code === language)?.nativeName ?? language;
+  const planText = subscription
+    ? subscription.plan === 'monthly'
+      ? `${t.paywall.monthly} · ${formatPrice('monthly')}/mo`
+      : `${t.paywall.yearly} · ${formatPrice('yearly')}/yr`
+    : null;
+
   return (
     <SafeAreaView style={styles.flex} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{t.settings.title}</Text>
 
-        <Text style={styles.sectionLabel}>{t.settings.subscriptionSection}</Text>
-        {isPremium ? (
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Text style={styles.rowLabel}>{t.settings.status}</Text>
-              <Text style={styles.premiumBadge}>{t.settings.premiumBadge}</Text>
+        <GradientCard style={styles.premiumCard} stops={PREMIUM_CARD}>
+          <View style={styles.premiumTop}>
+            <View style={styles.logoRing}>
+              <LogoScanFrame size={44} />
             </View>
-            {subscription && (
-              <Row
-                label={t.settings.plan}
-                value={
-                  subscription.plan === 'monthly'
-                    ? `${t.paywall.monthly} · ${formatPrice('monthly')}/mo`
-                    : `${t.paywall.yearly} · ${formatPrice('yearly')}/yr`
-                }
-              />
+            <View style={styles.premiumHeading}>
+              <Text style={styles.premiumName}>CalorVault</Text>
+              <View style={[styles.pill, !isPremium && styles.pillFree]}>
+                <Text style={styles.pillText}>{isPremium ? 'PREMIUM' : t.settings.freePlan}</Text>
+              </View>
+            </View>
+          </View>
+          {isPremium ? (
+            <>
+              {planText && <Text style={styles.premiumText}>{planText}</Text>}
+              <Pressable
+                style={({ pressed }) => [styles.manageButton, pressed && styles.pressedDim]}
+                onPress={handleManageSubscription}
+              >
+                <Text style={styles.manageButtonText}>{t.settings.manageSubscription}</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Text style={styles.premiumText}>{t.settings.upgradeCopy}</Text>
+              <Pressable
+                style={({ pressed }) => [styles.upgradeButton, pressed && styles.pressedDim]}
+                onPress={() => navigation.navigate('Paywall')}
+              >
+                <Text style={styles.upgradeButtonText}>{t.settings.upgradeButton}</Text>
+              </Pressable>
+            </>
+          )}
+        </GradientCard>
+        {!isPremium && (
+          <Pressable
+            style={({ pressed }) => [styles.restoreLink, pressed && styles.pressedDim]}
+            onPress={handleRestorePurchases}
+            disabled={restoringPurchases}
+            hitSlop={8}
+          >
+            {restoringPurchases ? (
+              <ActivityIndicator color={colors.textMuted} size="small" />
+            ) : (
+              <Text style={styles.restoreText}>{t.paywall.restorePurchases}</Text>
             )}
-            <Pressable
-              style={({ pressed }) => [styles.cancelLink, pressed && styles.pressedDim]}
-              onPress={handleManageSubscription}
-            >
-              <Text style={styles.cancelLinkText}>{t.settings.manageSubscription}</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Text style={styles.rowLabel}>{t.settings.status}</Text>
-              <Text style={styles.rowValue}>{t.settings.freePlan}</Text>
-            </View>
-            <Text style={styles.hint}>{t.settings.upgradeCopy}</Text>
-            <Pressable
-              style={({ pressed }) => [styles.saveButton, pressed && styles.pressedDim]}
-              onPress={() => navigation.navigate('Paywall')}
-            >
-              <Text style={styles.saveButtonText}>{t.settings.upgradeButton}</Text>
-            </Pressable>
-            <Pressable
-              style={({ pressed }) => [styles.cancelLink, pressed && styles.pressedDim]}
-              onPress={handleRestorePurchases}
-              disabled={restoringPurchases}
-            >
-              {restoringPurchases ? (
-                <ActivityIndicator color={colors.textMuted} size="small" />
-              ) : (
-                <Text style={styles.cancelLinkText}>{t.paywall.restorePurchases}</Text>
-              )}
-            </Pressable>
-          </View>
+          </Pressable>
         )}
 
-        <Text style={styles.sectionLabel}>{t.settings.planSection}</Text>
-        <View style={styles.card}>
+        <Section title={t.settings.planSection}>
           <Row label={t.settings.calorieTarget} value={`${plan.calorieTarget} kcal`} />
+          <Row label={t.settings.protein} value={`${plan.proteinG} g`} />
+          <Row label={t.settings.carbs} value={`${plan.carbsG} g`} />
+          <Row label={t.settings.fat} value={`${plan.fatG} g`} />
           <Row label={t.settings.bmr} value={`${plan.bmr} kcal`} />
           <Row label={t.settings.tdee} value={`${plan.tdee} kcal`} />
-          <Row label={t.settings.protein} value={`${plan.proteinG}g`} />
-          <Row label={t.settings.carbs} value={`${plan.carbsG}g`} />
-          <Row label={t.settings.fat} value={`${plan.fatG}g`} />
-        </View>
+        </Section>
 
-        <Text style={styles.sectionLabel}>{t.settings.profileSection}</Text>
-        <View style={styles.card}>
-          <View style={styles.weightRow}>
-            <Text style={styles.rowLabel}>{t.settings.heightLabel}</Text>
-            <TextInput
-              style={styles.weightInput}
-              value={heightCmInput}
-              onChangeText={setHeightCmInput}
-              onEndEditing={handleHeightUpdate}
-              keyboardType="decimal-pad"
-            />
-          </View>
-          <View style={styles.weightRow}>
-            <Text style={styles.rowLabel}>{t.settings.weightLabel}</Text>
-            <TextInput
-              style={styles.weightInput}
-              value={weightKgInput}
-              onChangeText={setWeightKgInput}
-              onEndEditing={handleWeightUpdate}
-              keyboardType="decimal-pad"
-            />
-          </View>
-          <Pressable
-            style={({ pressed }) => [styles.tapRow, pressed && styles.pressedDim]}
-            onPress={cycleActivity}
-          >
-            <Text style={styles.rowLabel}>{t.settings.activityLevel}</Text>
-            <Text style={styles.rowValueLink}>{ACTIVITY_LABELS[profile.activityLevel]} ›</Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.tapRow, pressed && styles.pressedDim]}
-            onPress={cycleGoal}
-          >
-            <Text style={styles.rowLabel}>{t.settings.goal}</Text>
-            <Text style={styles.rowValueLink}>{GOAL_LABELS[profile.goal]} ›</Text>
-          </Pressable>
-        </View>
-
-        <Text style={styles.sectionLabel}>{t.settings.hydrationSection}</Text>
-        <View style={styles.card}>
-          <Text style={styles.hint}>{t.settings.hydrationHint}</Text>
-          <View style={styles.weightRow}>
-            <Text style={styles.rowLabel}>{t.settings.waterTargetLabel}</Text>
-            <TextInput
-              style={styles.weightInput}
-              value={waterTargetInput}
-              onChangeText={setWaterTargetInput}
-              onEndEditing={handleSaveWaterTarget}
-              keyboardType="number-pad"
-            />
-          </View>
-        </View>
-
-        <Text style={styles.sectionLabel}>{t.settings.languageSection}</Text>
-        <View style={styles.card}>
-          <Text style={styles.hint}>{t.settings.languageHint}</Text>
-          <View style={styles.languageGrid}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.languageChip,
-                languageMode.automatic && styles.languageChipActive,
-                pressed && styles.pressedDim,
-              ]}
-              onPress={languageMode.chooseAutomatic}
-            >
-              <Text style={[styles.languageChipText, languageMode.automatic && styles.languageChipTextActive]}>
-                {t.settings.languageAutomatic}
-              </Text>
-            </Pressable>
-            {LANGUAGES.map((l) => {
-              const active = !languageMode.automatic && l.code === language;
-              return (
-                <Pressable
-                  key={l.code}
-                  style={({ pressed }) => [
-                    styles.languageChip,
-                    active && styles.languageChipActive,
-                    pressed && styles.pressedDim,
-                  ]}
-                  onPress={() => languageMode.chooseLanguage(l.code)}
-                >
-                  <Text style={[styles.languageChipText, active && styles.languageChipTextActive]}>
-                    {l.nativeName}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <Text style={styles.sectionLabel}>{t.settings.aiSection}</Text>
-        <View style={styles.card}>
-          <Text style={styles.hint}>{t.settings.aiHint}</Text>
-          <TextInput
-            style={styles.keyInput}
-            placeholder="sk-ant-..."
-            placeholderTextColor={colors.textMuted}
-            value={keyInput}
-            onChangeText={setKeyInput}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
+        <Section title={t.settings.profileSection}>
+          <InputRow
+            label={t.settings.heightLabel}
+            value={heightCmInput}
+            onChangeText={setHeightCmInput}
+            onEndEditing={handleHeightUpdate}
+            keyboardType="decimal-pad"
           />
-          <Pressable
-            style={({ pressed }) => [styles.saveButton, pressed && styles.pressedDim]}
-            onPress={handleSaveKey}
-          >
-            <Text style={styles.saveButtonText}>{t.settings.saveApiKey}</Text>
-          </Pressable>
-        </View>
-
-        <Text style={styles.sectionLabel}>{t.settings.recipesSection}</Text>
-        <View style={styles.card}>
-          <Text style={styles.hint}>{t.settings.recipesHint}</Text>
-          <TextInput
-            style={styles.keyInput}
-            placeholder={t.settings.recipeApiKeyPlaceholder}
-            placeholderTextColor={colors.textMuted}
-            value={recipeKeyInput}
-            onChangeText={setRecipeKeyInput}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
+          <InputRow
+            label={t.settings.weightLabel}
+            value={weightKgInput}
+            onChangeText={setWeightKgInput}
+            onEndEditing={handleWeightUpdate}
+            keyboardType="decimal-pad"
           />
-          <Pressable
-            style={({ pressed }) => [styles.saveButton, pressed && styles.pressedDim]}
-            onPress={handleSaveRecipeKey}
-          >
-            <Text style={styles.saveButtonText}>{t.settings.saveRecipeApiKey}</Text>
-          </Pressable>
-        </View>
+          <NavRow label={t.settings.activityLevel} value={ACTIVITY_LABELS[profile.activityLevel]} onPress={chooseActivity} />
+          <NavRow label={t.settings.goal} value={GOAL_LABELS[profile.goal]} onPress={chooseGoal} />
+        </Section>
 
-        <Text style={styles.sectionLabel}>{t.settings.communitySection}</Text>
-        <View style={styles.card}>
-          <Text style={styles.hint}>{t.settings.communityHint}</Text>
-          <TextInput
-            style={styles.keyInput}
-            placeholder={t.settings.supabaseUrlPlaceholder}
-            placeholderTextColor={colors.textMuted}
-            value={supabaseUrlInput}
-            onChangeText={setSupabaseUrlInput}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
+        <Section title={t.settings.hydrationSection}>
+          <InputRow
+            label={t.settings.waterTargetLabel}
+            value={waterTargetInput}
+            onChangeText={setWaterTargetInput}
+            onEndEditing={handleSaveWaterTarget}
+            keyboardType="number-pad"
           />
-          <TextInput
-            style={styles.keyInput}
-            placeholder={t.settings.supabaseAnonKeyPlaceholder}
-            placeholderTextColor={colors.textMuted}
-            value={supabaseAnonKeyInput}
-            onChangeText={setSupabaseAnonKeyInput}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          <Pressable
-            style={({ pressed }) => [styles.saveButton, pressed && styles.pressedDim]}
-            onPress={handleSaveCommunityConfig}
-          >
-            <Text style={styles.saveButtonText}>{t.settings.saveCommunityConfig}</Text>
-          </Pressable>
-        </View>
+        </Section>
 
-        <Text style={styles.sectionLabel}>{t.settings.remindersSection}</Text>
-        <View style={styles.card}>
+        <Section title={t.settings.languageSection}>
+          <NavRow
+            label={languageMode.automatic ? t.settings.languageAutomatic : languageName}
+            value={languageMode.automatic ? languageName : ''}
+            onPress={() => navigation.navigate('Language')}
+          />
+        </Section>
+
+        <Section title={t.settings.remindersSection} footer={t.settings.reminderHint}>
           <View style={styles.row}>
-            <View style={styles.reminderTextWrap}>
-              <Text style={styles.rowLabel}>{t.settings.reminderToggleLabel}</Text>
-              <Text style={styles.hint}>{t.settings.reminderHint}</Text>
-            </View>
+            <Text style={styles.rowLabel}>{t.settings.reminderToggleLabel}</Text>
             <Switch
               value={reminder.enabled}
               onValueChange={handleToggleReminder}
@@ -468,21 +371,17 @@ export function SettingsScreen() {
             />
           </View>
           {reminder.enabled && (
-            <View style={styles.reminderTimeRow}>
+            <View style={styles.timeRow}>
               {REMINDER_TIME_PRESETS.map((time) => {
                 const active = time === reminder.time;
                 return (
                   <Pressable
                     key={time}
-                    style={({ pressed }) => [
-                      styles.languageChip,
-                      active && styles.languageChipActive,
-                      pressed && styles.pressedDim,
-                    ]}
+                    style={({ pressed }) => [styles.timeChip, active && styles.timeChipActive, pressed && styles.pressedDim]}
                     onPress={() => handleSelectReminderTime(time)}
                     disabled={savingReminder}
                   >
-                    <Text style={[styles.languageChipText, active && styles.languageChipTextActive]}>
+                    <Text style={[styles.timeChipText, active && styles.timeChipTextActive]}>
                       {formatHourMinute(time)}
                     </Text>
                   </Pressable>
@@ -490,32 +389,26 @@ export function SettingsScreen() {
               })}
             </View>
           )}
-        </View>
+        </Section>
 
-        <Text style={styles.sectionLabel}>{t.settings.feedbackSection}</Text>
-        <View style={[styles.card, styles.feedbackCard]}>
+        <Section title={t.settings.feedbackSection}>
           <FeedbackRow
             Icon={IdeaIcon}
             title={t.settings.suggestFeature}
             subtitle={t.settings.suggestFeatureHint}
             onPress={() => openFeedbackBoard()}
           />
-          <View style={styles.feedbackDivider} />
           <FeedbackRow
             Icon={SparkleIcon}
             title={t.settings.whatsNew}
             subtitle={t.settings.whatsNewHint}
             onPress={() => openFeedbackBoard('/changelog')}
           />
-        </View>
+        </Section>
 
-        <Text style={styles.sectionLabel}>{t.settings.privacySection}</Text>
-        <View style={styles.card}>
+        <Section title={t.settings.privacySection} footer={t.settings.usageStatsHint}>
           <View style={styles.row}>
-            <View style={styles.reminderTextWrap}>
-              <Text style={styles.rowLabel}>{t.settings.usageStats}</Text>
-              <Text style={styles.hint}>{t.settings.usageStatsHint}</Text>
-            </View>
+            <Text style={styles.rowLabel}>{t.settings.usageStats}</Text>
             <Switch
               value={usageStats}
               onValueChange={(on) => {
@@ -525,37 +418,174 @@ export function SettingsScreen() {
               trackColor={{ true: colors.primary, false: colors.border }}
             />
           </View>
-          <Pressable onPress={() => openLegalPage(PRIVACY_POLICY_URL)} hitSlop={8}>
-            <Text style={styles.privacyLink}>{t.paywall.privacyPolicy}</Text>
-          </Pressable>
-        </View>
+          <NavRow label={t.paywall.privacyPolicy} onPress={() => openLegalPage(PRIVACY_POLICY_URL)} />
+        </Section>
 
-        <Text style={styles.sectionLabel}>{t.settings.exportSection}</Text>
-        <View style={styles.card}>
-          <Text style={styles.hint}>{t.settings.exportHint}</Text>
+        {showKeys && (
+          <>
+            <Section title={t.settings.aiSection} footer={t.settings.aiHint}>
+              <TextInput
+                style={styles.keyInput}
+                placeholder="sk-ant-..."
+                placeholderTextColor={colors.textMuted}
+                value={keyInput}
+                onChangeText={setKeyInput}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </Section>
+            <CapsuleButton label={t.settings.saveApiKey} onPress={handleSaveKey} />
+
+            <Section title={t.settings.recipesSection} footer={t.settings.recipesHint}>
+              <TextInput
+                style={styles.keyInput}
+                placeholder={t.settings.recipeApiKeyPlaceholder}
+                placeholderTextColor={colors.textMuted}
+                value={recipeKeyInput}
+                onChangeText={setRecipeKeyInput}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </Section>
+            <CapsuleButton label={t.settings.saveRecipeApiKey} onPress={handleSaveRecipeKey} />
+
+            <Section title={t.settings.communitySection} footer={t.settings.communityHint}>
+              <TextInput
+                style={styles.keyInput}
+                placeholder={t.settings.supabaseUrlPlaceholder}
+                placeholderTextColor={colors.textMuted}
+                value={supabaseUrlInput}
+                onChangeText={setSupabaseUrlInput}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+              />
+              <TextInput
+                style={styles.keyInput}
+                placeholder={t.settings.supabaseAnonKeyPlaceholder}
+                placeholderTextColor={colors.textMuted}
+                value={supabaseAnonKeyInput}
+                onChangeText={setSupabaseAnonKeyInput}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </Section>
+            <CapsuleButton label={t.settings.saveCommunityConfig} onPress={handleSaveCommunityConfig} />
+          </>
+        )}
+
+        <Section title={t.settings.exportSection} footer={t.settings.exportHint}>
+          <NavRow label={t.settings.exportButton} onPress={handleExportData} busy={exporting} />
           <Pressable
-            style={({ pressed }) => [styles.saveButton, pressed && styles.pressedDim]}
-            onPress={handleExportData}
-            disabled={exporting}
+            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+            onPress={handleResetData}
+            accessibilityRole="button"
           >
-            {exporting ? (
-              <ActivityIndicator color={colors.background} />
-            ) : (
-              <Text style={styles.saveButtonText}>{t.settings.exportButton}</Text>
-            )}
+            <Text style={styles.dangerText}>{t.settings.resetDataButton}</Text>
           </Pressable>
-        </View>
+        </Section>
 
         <Pressable
-          style={({ pressed }) => [styles.dangerButton, pressed && styles.pressedDim]}
-          onPress={handleResetData}
+          style={({ pressed }) => [styles.creditsLink, pressed && styles.pressedDim]}
+          onPress={() => navigation.navigate('PhotoCredits')}
+          hitSlop={8}
         >
-          <Text style={styles.dangerButtonText}>{t.settings.resetDataButton}</Text>
+          <Text style={styles.creditsLinkText}>{t.settings.photoCredits} ›</Text>
         </Pressable>
-
-        <PhotoCredits title={t.settings.photoCredits} />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+// A titled group of rows, like the iPhone's own Settings, with thin lines
+// between the rows and an optional note underneath.
+function Section({ title, footer, children }: { title: string; footer?: string; children: React.ReactNode }) {
+  const rows = React.Children.toArray(children).filter(Boolean);
+  return (
+    <View>
+      <Text style={styles.sectionLabel}>{title}</Text>
+      <View style={styles.group}>
+        {rows.map((row, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && <View style={styles.separator} />}
+            {row}
+          </React.Fragment>
+        ))}
+      </View>
+      {footer ? <Text style={styles.footer}>{footer}</Text> : null}
+    </View>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue}>{value}</Text>
+    </View>
+  );
+}
+
+function NavRow({ label, value, onPress, busy }: { label: string; value?: string; onPress: () => void; busy?: boolean }) {
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      onPress={onPress}
+      disabled={busy}
+      accessibilityRole="button"
+    >
+      <Text style={styles.rowLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <View style={styles.rowEnd}>
+        {value ? (
+          <Text style={styles.rowValue} numberOfLines={1}>
+            {value}
+          </Text>
+        ) : null}
+        {busy ? <ActivityIndicator color={colors.textMuted} size="small" /> : <ChevronIcon color="#C4C4C7" />}
+      </View>
+    </Pressable>
+  );
+}
+
+function InputRow({
+  label,
+  value,
+  onChangeText,
+  onEndEditing,
+  keyboardType,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  onEndEditing: () => void;
+  keyboardType: KeyboardTypeOptions;
+}) {
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.rowLabel, styles.inputLabel]}>{label}</Text>
+      <TextInput
+        style={styles.rowInput}
+        value={value}
+        onChangeText={onChangeText}
+        onEndEditing={onEndEditing}
+        keyboardType={keyboardType}
+        returnKeyType="done"
+        selectTextOnFocus
+      />
+    </View>
+  );
+}
+
+function CapsuleButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable style={({ pressed }) => [styles.capsule, pressed && styles.pressedDim]} onPress={onPress}>
+      <Text style={styles.capsuleText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -572,16 +602,16 @@ function FeedbackRow({
 }) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.feedbackRow, pressed && styles.pressedDim]}
+      style={({ pressed }) => [styles.feedbackRow, pressed && styles.rowPressed]}
       onPress={onPress}
       accessibilityRole="button"
     >
-      <IconBadge Icon={Icon} size={36} />
+      <IconBadge Icon={Icon} size={32} />
       <View style={styles.feedbackText}>
         <Text style={styles.feedbackTitle}>{title}</Text>
         <Text style={styles.feedbackSubtitle}>{subtitle}</Text>
       </View>
-      <ChevronIcon color={colors.textMuted} />
+      <ChevronIcon color="#C4C4C7" />
     </Pressable>
   );
 }
@@ -594,159 +624,150 @@ function formatHourMinute(time: string): string {
   return `${hour12}:${minuteStr} ${period}`;
 }
 
-// Recipe photos are Creative Commons, which requires crediting each photographer.
-function PhotoCredits({ title }: { title: string }) {
-  const [open, setOpen] = useState(false);
-  const names = new Map(RECIPES.map((r) => [r.id, r.name]));
-  return (
-    <View style={styles.creditsBlock}>
-      <Pressable onPress={() => setOpen((o) => !o)} hitSlop={8}>
-        <Text style={styles.creditsToggle}>
-          {title} {open ? '▾' : '›'}
-        </Text>
-      </Pressable>
-      {open &&
-        allPhotoCredits().map(({ recipeId, credit }) => (
-          <Pressable key={recipeId} onPress={() => Linking.openURL(credit.url)}>
-            <Text style={styles.creditsLine}>
-              {names.get(recipeId) ?? recipeId}: {credit.author} · {credit.license}
-            </Text>
-          </Pressable>
-        ))}
-    </View>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  privacyLink: { color: colors.accent, fontSize: 13, fontWeight: '600', marginTop: spacing.sm },
   pressedDim: { opacity: 0.6 },
-  creditsBlock: { marginTop: spacing.lg, gap: 4, alignItems: 'center' },
-  creditsToggle: { color: colors.textMuted, fontSize: 12 },
-  creditsLine: { color: colors.textMuted, fontSize: 11, textAlign: 'center' },
   flex: { flex: 1, backgroundColor: colors.background },
-  container: { padding: spacing.lg, paddingBottom: spacing.xl * 2, gap: spacing.sm },
-  title: { color: colors.text, fontSize: 24, fontWeight: '700', marginBottom: spacing.sm },
+  container: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xl * 2 },
+  title: {
+    color: colors.text,
+    fontSize: 34,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+    marginLeft: spacing.xs,
+  },
+
+  premiumCard: { borderRadius: 22, borderCurve: 'continuous', padding: 20, gap: 14 },
+  premiumTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  logoRing: {
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    overflow: 'hidden',
+  },
+  premiumHeading: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  premiumName: { color: '#FFFFFF', fontSize: 21, fontWeight: '700', letterSpacing: -0.3 },
+  pill: {
+    backgroundColor: colors.accent,
+    borderRadius: radius.full,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  pillFree: { backgroundColor: 'rgba(255,255,255,0.16)' },
+  pillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
+  premiumText: { color: 'rgba(255,255,255,0.72)', fontSize: 15, lineHeight: 21 },
+  upgradeButton: {
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  upgradeButtonText: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  manageButton: {
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  manageButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+  restoreLink: { alignSelf: 'center', paddingVertical: spacing.sm, marginTop: spacing.xs },
+  restoreText: { color: colors.textMuted, fontSize: 14, fontWeight: '500' },
+
   sectionLabel: {
     color: colors.textMuted,
     fontSize: 13,
-    fontWeight: '600',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginTop: spacing.md,
-    marginBottom: spacing.xs,
+    letterSpacing: 0.2,
+    marginTop: spacing.lg,
+    marginBottom: 7,
+    marginLeft: spacing.md,
   },
-  card: {
+  group: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: SEPARATOR, marginLeft: spacing.md },
+  footer: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 7,
+    marginHorizontal: spacing.md,
   },
   row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.xs,
-  },
-  tapRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.xs,
-  },
-  weightRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-  },
-  weightInput: {
-    color: colors.text,
-    fontWeight: '600',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    minWidth: 60,
-    textAlign: 'right',
-  },
-  rowLabel: { color: colors.textMuted, fontSize: 14 },
-  rowValue: { color: colors.text, fontWeight: '600', fontSize: 14 },
-  rowValueLink: { color: colors.primary, fontWeight: '600', fontSize: 14 },
-  hint: { color: colors.textMuted, fontSize: 12 },
-  feedbackCard: { paddingVertical: spacing.xs, gap: 0 },
-  feedbackRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
-  feedbackText: { flex: 1, gap: 2 },
-  feedbackTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  feedbackSubtitle: { color: colors.textMuted, fontSize: 12 },
-  feedbackDivider: { height: 1, backgroundColor: colors.border, marginLeft: 36 + spacing.sm },
-  keyInput: {
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    color: colors.text,
-  },
-  saveButton: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    alignItems: 'center',
-  },
-  saveButtonText: { color: colors.background, fontWeight: '700' },
-  dangerButton: {
-    marginTop: spacing.lg,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.danger,
-  },
-  dangerButtonText: { color: colors.danger, fontWeight: '700' },
-  premiumBadge: { color: colors.primaryDark, fontWeight: '700', fontSize: 14 },
-  cancelLink: { alignSelf: 'flex-start', paddingTop: spacing.xs },
-  cancelLinkText: { color: colors.primary, fontWeight: '600', fontSize: 13 },
-  languageGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  languageChip: {
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceAlt,
-    paddingVertical: spacing.xs,
+    minHeight: 48,
     paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
   },
-  languageChipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryMuted,
-  },
-  languageChipText: {
+  rowPressed: { backgroundColor: '#E9E9EE' },
+  rowLabel: { color: colors.text, fontSize: 16, flexShrink: 1 },
+  rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  rowValue: { color: colors.textMuted, fontSize: 16, fontVariant: ['tabular-nums'], flexShrink: 1 },
+  inputLabel: { flex: 1 },
+  rowInput: {
     color: colors.textMuted,
-    fontWeight: '600',
-    fontSize: 13,
+    fontSize: 16,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'right',
+    width: 96,
+    paddingVertical: 4,
   },
-  languageChipTextActive: {
-    color: colors.primaryDark,
-  },
-  reminderTextWrap: {
-    flex: 1,
-    gap: 2,
-    paddingRight: spacing.md,
-  },
-  reminderTimeRow: {
+  dangerText: { color: colors.danger, fontSize: 16 },
+
+  timeRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.xs,
-    marginTop: spacing.xs,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
   },
+  timeChip: {
+    borderRadius: radius.full,
+    backgroundColor: colors.background,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  timeChipActive: { backgroundColor: colors.primary },
+  timeChipText: { color: colors.text, fontSize: 14, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  timeChipTextActive: { color: '#FFFFFF' },
+
+  feedbackRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+  },
+  feedbackText: { flex: 1, gap: 2 },
+  feedbackTitle: { color: colors.text, fontSize: 16 },
+  feedbackSubtitle: { color: colors.textMuted, fontSize: 13 },
+
+  keyInput: {
+    height: 48,
+    paddingHorizontal: spacing.md,
+    color: colors.text,
+    fontSize: 16,
+  },
+  capsule: {
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.md,
+  },
+  capsuleText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+
+  creditsLink: { alignSelf: 'center', marginTop: spacing.xl, paddingVertical: spacing.xs },
+  creditsLinkText: { color: colors.textMuted, fontSize: 12 },
 });

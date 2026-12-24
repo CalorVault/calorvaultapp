@@ -10,6 +10,11 @@ const nl: Translations = {
     done: "Klaar",
     settings: "Instellingen",
   },
+  errors: {
+    network: "Kan nu geen verbinding maken. Controleer je internetverbinding en probeer het opnieuw.",
+    server: "CalorVault is nu erg druk. Probeer het over een minuut opnieuw.",
+    generic: "Er ging iets mis. Probeer het opnieuw.",
+  },
   nav: {
     home: "Home",
     progress: "Voortgang",
@@ -175,7 +180,7 @@ const nl: Translations = {
       eatingOut: "Fotografeer restaurantgerechten om de calorieën te schatten",
     },
     letsGo: "Aan de slag",
-    tryTitle: "We willen dat je CalorVault Premium gratis probeert",
+    tryTitle: "We willen dat je het gratis probeert",
     trySubtitle: "{days} dagen lang alles ontgrendeld.",
     tryToday: "Vandaag",
     tryTodayText: "Ontgrendel loggen met foto en stem en AI-maaltijdideeën.",
@@ -507,6 +512,7 @@ const nl: Translations = {
     tabs: { scan: "Scannen", voice: "Stem", manual: "Handmatig", ask: "Vragen", recent: "Recent" },
     scanModes: { auto: "Auto", meal: "Maaltijd", barcode: "Barcode", label: "Etiket", drink: "Drankje" },
     scannerSuffix: "scanner",
+    healthScoreScanner: "Gezondheidsscore-scanner",
     needCameraPermission: "CalorVault gebruikt de camera om je eten en barcodes te scannen.",
     grantCameraAccess: "Doorgaan",
     cameraTurnedOff: "Cameratoegang staat uit. Je kunt het aanzetten in Instellingen.",

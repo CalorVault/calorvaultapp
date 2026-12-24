@@ -12,6 +12,11 @@ const en = {
     done: 'Done',
     settings: 'Settings',
   },
+  errors: {
+    network: "Can't connect right now. Check your internet connection and try again.",
+    server: "CalorVault is busy right now. Please try again in a minute.",
+    generic: "Something went wrong. Please try again.",
+  },
   nav: {
     home: 'Home',
     progress: 'Progress',
@@ -178,7 +183,7 @@ const en = {
       eatingOut: "Snap restaurant meals to estimate the calories",
     },
     letsGo: "Let's go",
-    tryTitle: "We want you to try CalorVault Premium for free",
+    tryTitle: "We want you to\ntry it for free",
     trySubtitle: "Everything unlocked for {days} days.",
     tryToday: "Today",
     tryTodayText: "Unlock photo and voice logging and AI meal ideas.",
@@ -515,6 +520,7 @@ const en = {
     tabs: { scan: 'Scan', voice: 'Voice', manual: 'Manual', ask: 'Ask', recent: 'Recent' },
     scanModes: { auto: 'Auto', meal: 'Meal', barcode: 'Barcode', label: 'Label', drink: 'Drink' },
     scannerSuffix: 'Scanner',
+    healthScoreScanner: "Health Score Scanner",
     needCameraPermission: 'CalorVault uses the camera to scan your food and barcodes.',
     grantCameraAccess: 'Continue',
     cameraTurnedOff: 'Camera access is turned off. You can turn it on in Settings.',

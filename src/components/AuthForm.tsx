@@ -21,7 +21,8 @@ import {
   signUp,
 } from '../lib/community';
 import { track } from '../lib/analytics';
-import { colors, radius, spacing } from '../theme';
+import { colors, spacing } from '../theme';
+import { friendlyError } from '../lib/errors';
 
 // Sign in / sign up for a CalorVault account: Sign in with Apple, email and
 // password, and resetting a forgotten password with an emailed code. Used on
@@ -61,7 +62,7 @@ export function AuthForm({
   }, []);
 
   function showError(title: string, err: unknown) {
-    Alert.alert(title, err instanceof CommunityError || err instanceof Error ? err.message : String(err));
+    Alert.alert(title, friendlyError(err, t));
   }
 
   async function handleSubmit() {
@@ -236,7 +237,7 @@ export function AuthForm({
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
               buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-              cornerRadius={radius.md}
+              cornerRadius={28}
               style={styles.appleButton}
               onPress={handleApple}
             />
@@ -313,9 +314,11 @@ const styles = StyleSheet.create({
   },
   heading: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '700',
+    letterSpacing: -0.3,
     textAlign: 'center',
+    marginBottom: spacing.xs,
   },
   copy: {
     color: colors.textMuted,
@@ -323,38 +326,37 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
+  // The fields sit straight on the page as white rows, like iOS Settings.
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
+    gap: 10,
   },
   keyInput: {
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    height: 52,
+    paddingHorizontal: spacing.md,
+    fontSize: 17,
     color: colors.text,
   },
   hint: { color: colors.textMuted, fontSize: 12 },
   terms: { color: colors.textMuted, fontSize: 11, lineHeight: 15, textAlign: 'center', paddingHorizontal: spacing.md },
   primaryButton: {
     backgroundColor: colors.ink,
-    borderRadius: radius.md,
-    padding: spacing.md,
+    borderRadius: 28,
+    height: 56,
     alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.xs,
   },
-  primaryButtonText: { color: colors.background, fontWeight: '700' },
-  linkButton: { alignItems: 'center', paddingTop: spacing.xs },
-  linkButtonText: { color: colors.accent, fontWeight: '600', fontSize: 13 },
+  primaryButtonText: { color: colors.white, fontWeight: '600', fontSize: 17 },
+  linkButton: { alignItems: 'center', paddingTop: spacing.sm },
+  linkButtonText: { color: colors.accent, fontWeight: '600', fontSize: 15 },
   pressedDim: { opacity: 0.6 },
-  appleButton: { height: 50, width: '100%' },
+  appleButton: { height: 56, width: '100%' },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   orLine: { flex: 1, height: 1, backgroundColor: colors.border },
   orText: { color: colors.textMuted, fontSize: 13 },
   forgotLink: { alignSelf: 'flex-end' },
-  forgotLinkText: { color: colors.textMuted, fontWeight: '600', fontSize: 13 },
+  forgotLinkText: { color: colors.textMuted, fontWeight: '500', fontSize: 14 },
 });

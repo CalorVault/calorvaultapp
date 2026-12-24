@@ -10,6 +10,8 @@ export type RootStackParamList = {
   DayDetail: { date: string };
   LogFood: { initialTab?: LogFoodTab; autoStartVoice?: boolean } | undefined;
   Paywall: undefined;
+  PhotoCredits: undefined;
+  Language: undefined;
   RecipeDetail: { recipe: Recipe; servings?: number };
   MealPlan: undefined;
   EditEntry: { entry: FoodEntry };

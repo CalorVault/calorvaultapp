@@ -1,43 +1,47 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CarbsIcon, FatIcon, ProteinIcon } from './NutritionIcons';
 import { useApp } from '../context/AppContext';
 import { colors, radius, spacing } from '../theme';
 
-interface MacroCardProps {
+interface MacroColumnProps {
   label: string;
   consumed: number;
   target: number;
   color: string;
-  Icon: React.ComponentType<{ size?: number; color: string }>;
   showEaten: boolean;
-  onToggle: () => void;
 }
 
-function MacroCard({ label, consumed, target, color, Icon, showEaten, onToggle }: MacroCardProps) {
+function MacroColumn({ label, consumed, target, color, showEaten }: MacroColumnProps) {
   const { t } = useApp();
   const over = consumed > target;
   const remainingOrOver = over ? consumed - target : Math.max(0, target - consumed);
   const amount = showEaten ? consumed : remainingOrOver;
   const suffix = showEaten ? t.macroBars.eaten : over ? t.macroBars.over : t.macroBars.left;
-  const ringColor = over ? colors.danger : color;
+  const filled = target > 0 ? Math.min(1, consumed / target) : 0;
 
   return (
-    <Pressable
-      style={styles.card}
-      onPress={onToggle}
-      accessibilityRole="button"
+    <View
+      style={styles.column}
+      accessible
       accessibilityLabel={`${label}, ${amount} grams ${suffix}`}
-      accessibilityHint="Double tap to toggle between grams eaten and grams left"
     >
-      <View style={[styles.ring, { borderColor: ringColor }]}>
-        <Icon size={26} color={ringColor} />
+      <View style={styles.labelRow}>
+        <View style={[styles.dot, { backgroundColor: color }]} />
+        <Text style={styles.label} numberOfLines={1}>
+          {label}
+        </Text>
       </View>
-      <Text style={styles.amount}>{amount}g</Text>
-      <Text style={styles.label}>
-        {label} <Text style={styles.labelEmphasis}>{suffix}</Text>
+      <Text style={[styles.amount, over && !showEaten && styles.overAmount]}>
+        {amount}
+        <Text style={styles.unit}> g</Text>
       </Text>
-    </Pressable>
+      <Text style={styles.suffix}>{suffix}</Text>
+      <View style={styles.track}>
+        <View
+          style={[styles.fill, { width: `${filled * 100}%`, backgroundColor: over ? colors.danger : color }]}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -49,77 +53,81 @@ interface Props {
   onToggle: () => void;
 }
 
+// Carbs, fat and protein side by side in one card, each with a thin bar
+// showing how much of the day's target is eaten. Tap to switch left/eaten.
 export function MacroBars({ protein, carbs, fat, showEaten, onToggle }: Props) {
   const { t } = useApp();
   return (
-    <View style={styles.row}>
-      <MacroCard
-        label={t.onboarding.carbs}
-        color={colors.carbs}
-        Icon={CarbsIcon}
-        showEaten={showEaten}
-        onToggle={onToggle}
-        {...carbs}
-      />
-      <MacroCard
-        label={t.onboarding.fat}
-        color={colors.fat}
-        Icon={FatIcon}
-        showEaten={showEaten}
-        onToggle={onToggle}
-        {...fat}
-      />
-      <MacroCard
-        label={t.onboarding.protein}
-        color={colors.protein}
-        Icon={ProteinIcon}
-        showEaten={showEaten}
-        onToggle={onToggle}
-        {...protein}
-      />
-    </View>
+    <Pressable
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      onPress={onToggle}
+      accessibilityRole="button"
+      accessibilityHint="Double tap to toggle between grams eaten and grams left"
+    >
+      <MacroColumn label={t.onboarding.carbs} color={colors.carbs} showEaten={showEaten} {...carbs} />
+      <MacroColumn label={t.onboarding.fat} color={colors.fat} showEaten={showEaten} {...fat} />
+      <MacroColumn label={t.onboarding.protein} color={colors.protein} showEaten={showEaten} {...protein} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
   card: {
-    flex: 1,
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginTop: spacing.sm + 4,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
     paddingVertical: spacing.md,
-    alignItems: 'center',
-    gap: spacing.xs,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    paddingHorizontal: 20,
   },
-  ring: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.full,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
+  pressed: { opacity: 0.8 },
+  column: {
+    flex: 1,
   },
-  amount: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   label: {
     color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  amount: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    marginTop: 6,
+  },
+  overAmount: { color: colors.danger },
+  unit: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
+  suffix: {
+    color: colors.textMuted,
     fontSize: 12,
   },
-  labelEmphasis: {
-    color: colors.text,
-    fontWeight: '700',
+  track: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.surfaceAlt,
+    marginTop: 10,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: 4,
+    borderRadius: 2,
   },
 });

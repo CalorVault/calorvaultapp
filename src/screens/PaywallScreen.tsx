@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -21,6 +21,8 @@ import { usePremiumOffer } from '../lib/usePremiumOffer';
 import { RootStackParamList } from '../navigation/types';
 import { colors, radius, spacing } from '../theme';
 import { SubscriptionPlan } from '../types';
+import { friendlyError } from '../lib/errors';
+import { track } from '../lib/analytics';
 
 const PERK_BADGE_SIZE = 36;
 
@@ -62,6 +64,11 @@ export function PaywallView({ onClose, showClose }: { onClose: () => void; showC
     per: selected === 'monthly' ? t.paywall.perMonth : t.paywall.perYear,
   };
 
+  // Anonymous counts of how many people see the plans and subscribe.
+  useEffect(() => {
+    track('paywall_viewed', { from: showClose ? 'setup' : 'app' });
+  }, [showClose]);
+
   async function handleSubscribe() {
     const pkg = packages[selected];
     if (!pkg) {
@@ -69,12 +76,18 @@ export function PaywallView({ onClose, showClose }: { onClose: () => void; showC
       return;
     }
     setSubscribing(true);
+    const props = { plan: selected, trial: days > 0 };
+    track('purchase_started', props);
     try {
       await purchasePremium(pkg, selected);
+      track('purchase_completed', props);
       onClose();
     } catch (err) {
-      if (!(err instanceof PurchasesCancelledError)) {
-        Alert.alert(t.paywall.purchaseFailedTitle, err instanceof Error ? err.message : String(err));
+      if (err instanceof PurchasesCancelledError) {
+        track('purchase_cancelled', props);
+      } else {
+        track('purchase_failed', props);
+        Alert.alert(t.paywall.purchaseFailedTitle, friendlyError(err, t));
       }
     } finally {
       setSubscribing(false);
@@ -86,19 +99,20 @@ export function PaywallView({ onClose, showClose }: { onClose: () => void; showC
     try {
       const found = await restorePremium();
       if (found) {
+        track('purchases_restored');
         onClose();
       } else {
         Alert.alert(t.paywall.restoreFailedTitle, t.paywall.noPurchasesFoundMsg);
       }
     } catch (err) {
-      Alert.alert(t.paywall.restoreFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.paywall.restoreFailedTitle, friendlyError(err, t));
     } finally {
       setRestoring(false);
     }
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
       {showClose && (
         <Pressable
           onPress={onClose}
@@ -182,7 +196,7 @@ export function PaywallView({ onClose, showClose }: { onClose: () => void; showC
         disabled={subscribing}
       >
         {subscribing ? (
-          <ActivityIndicator color={colors.background} />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.subscribeText}>
             {days > 0 ? (
@@ -245,103 +259,115 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  scroll: { flex: 1, backgroundColor: colors.surface },
   container: {
     padding: spacing.lg,
     paddingBottom: spacing.xl * 2,
-    gap: spacing.md,
-    backgroundColor: colors.background,
+    gap: 14,
+    backgroundColor: colors.surface,
   },
   title: {
     color: colors.text,
-    fontSize: 26,
-    fontWeight: '800',
+    fontSize: 30,
+    fontWeight: '700',
+    letterSpacing: -0.4,
     textAlign: 'center',
-    marginTop: spacing.lg,
+    marginTop: spacing.sm,
   },
   subtitle: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 21,
     textAlign: 'center',
     paddingHorizontal: spacing.md,
   },
   perksCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.md,
-    marginTop: spacing.sm,
+    gap: 18,
+    paddingHorizontal: spacing.sm,
+    marginTop: spacing.md,
   },
   perkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 14,
   },
-  perkText: { color: colors.text, fontSize: 14, fontWeight: '500', flex: 1 },
+  perkText: { color: colors.text, fontSize: 16, fontWeight: '500', flex: 1 },
   plansRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
+    gap: 12,
+    marginTop: spacing.lg,
   },
   planCard: {
     flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: colors.background,
+    borderRadius: 20,
+    borderCurve: 'continuous',
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: colors.background,
     // Narrow side padding leaves room for the full price on smaller iPhones.
-    paddingVertical: spacing.md,
+    paddingTop: 20,
+    paddingBottom: 16,
     paddingHorizontal: spacing.sm,
     alignItems: 'center',
     gap: 2,
   },
   planCardSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentMuted,
+    borderColor: colors.ink,
+    backgroundColor: colors.surface,
   },
   saveBadge: {
     position: 'absolute',
-    top: -10,
+    top: -11,
     backgroundColor: colors.accent,
     borderRadius: radius.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
   saveBadgeText: {
-    color: colors.background,
-    fontSize: 11,
-    fontWeight: '700',
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '600',
   },
-  planLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
-  planPrice: { color: colors.text, fontSize: 22, fontWeight: '800', marginTop: spacing.xs },
-  planUnit: { color: colors.textMuted, fontSize: 12 },
-  planTrial: { color: colors.primaryDark, fontSize: 12, fontWeight: '700', marginTop: 2 },
+  planLabel: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  planPrice: {
+    color: colors.text,
+    fontSize: 26,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+    fontVariant: ['tabular-nums'],
+    marginTop: spacing.xs,
+  },
+  planUnit: { color: colors.textMuted, fontSize: 13 },
+  planTrial: { color: colors.accentDark, fontSize: 13, fontWeight: '600', marginTop: 4 },
   trialNote: {
     color: colors.text,
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
     textAlign: 'center',
-    marginTop: -spacing.xs,
   },
   subscribeButton: {
     backgroundColor: colors.ink,
-    borderRadius: radius.md,
-    padding: spacing.md,
+    borderRadius: 28,
+    borderCurve: 'continuous',
+    height: 56,
     alignItems: 'center',
-    marginTop: spacing.lg,
+    justifyContent: 'center',
+    marginTop: spacing.md,
   },
-  subscribeText: { color: colors.background, fontWeight: '700', fontSize: 16 },
+  subscribeText: { color: colors.white, fontWeight: '600', fontSize: 17 },
   skipButton: { alignItems: 'center', padding: spacing.sm },
-  skipText: { color: colors.textMuted, fontWeight: '600' },
+  skipText: { color: colors.textMuted, fontSize: 15, fontWeight: '500' },
   legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
-  legalLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' },
+  legalLink: { color: colors.textMuted, fontSize: 12, fontWeight: '500', textDecorationLine: 'underline' },
   legalDot: { color: colors.textMuted, fontSize: 12 },
   disclaimer: {
     color: colors.textMuted,
     fontSize: 11,
+    lineHeight: 15,
     textAlign: 'center',
     paddingHorizontal: spacing.md,
     marginTop: spacing.sm,

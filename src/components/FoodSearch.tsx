@@ -27,6 +27,8 @@ import { getRecentUniqueFoodEntries } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
 import { FoodEntry, NutrientEstimate } from '../types';
 import { NutrientList } from './NutrientList';
+import { SearchIcon, SparkleIcon } from './NavIcons';
+import { friendlyError } from '../lib/errors';
 
 interface Props {
   onSave: (estimate: NutrientEstimate, source?: { recipeId?: string; imageUrl?: string }) => Promise<void>;
@@ -119,7 +121,7 @@ export function FoodSearch({ onSave, onManual, onUpgrade }: Props) {
         units: [{ label: r.quantity, nutrition: r }],
       });
     } catch (err) {
-      Alert.alert(t.logFood.lookUpFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.logFood.lookUpFailedTitle, friendlyError(err, t));
     } finally {
       setAskingAi(false);
     }
@@ -132,18 +134,21 @@ export function FoodSearch({ onSave, onManual, onUpgrade }: Props) {
   return (
     <View style={styles.flex}>
       <View style={styles.searchBox}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder={t.foodSearch.placeholder}
-          placeholderTextColor={colors.textMuted}
-          value={query}
-          onChangeText={setQuery}
-          autoFocus
-          autoCorrect={false}
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-          maxLength={60}
-        />
+        <View style={styles.searchField}>
+          <SearchIcon size={18} color="#8E8E93" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder={t.foodSearch.placeholder}
+            placeholderTextColor="#8E8E93"
+            value={query}
+            onChangeText={setQuery}
+            autoFocus
+            autoCorrect={false}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            maxLength={60}
+          />
+        </View>
       </View>
       <FlatList
         data={rows}
@@ -176,9 +181,12 @@ export function FoodSearch({ onSave, onManual, onUpgrade }: Props) {
                 {askingAi ? (
                   <ActivityIndicator color={colors.accent} size="small" />
                 ) : (
-                  <Text style={styles.footerButtonText}>
-                    ✨ {t.foodSearch.askAi} “{trimmed}”{!isPremium ? ' · Premium' : ''}
-                  </Text>
+                  <View style={styles.footerButtonInner}>
+                    <SparkleIcon size={16} color={colors.accentDark} />
+                    <Text style={styles.footerButtonText} numberOfLines={1}>
+                      {t.foodSearch.askAi} “{trimmed}”{!isPremium ? ' · Premium' : ''}
+                    </Text>
+                  </View>
                 )}
               </Pressable>
             )}
@@ -357,20 +365,22 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.4 },
-  searchBox: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
-  searchInput: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
-    fontSize: 17,
-    color: colors.text,
-    borderWidth: 1,
-    borderColor: colors.border,
+  searchBox: { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xs },
+  // The iPhone's own search bar: a soft grey field with the magnifier inside.
+  searchField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 44,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    backgroundColor: '#E3E3E8',
   },
+  searchInput: { flex: 1, height: 44, fontSize: 17, color: colors.text },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl * 2 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.md, marginBottom: 6 },
-  headerText: { color: colors.textMuted, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },
+  headerText: { color: colors.textMuted, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -382,32 +392,33 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   rowText: { flex: 1 },
-  rowName: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  rowName: { color: colors.text, fontSize: 15, fontWeight: '600' },
   star: { color: colors.accent },
   rowMeta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   kcalPill: { alignItems: 'flex-end' },
-  kcalText: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  kcalText: { color: colors.text, fontSize: 16, fontWeight: '600' },
   kcalUnit: { color: colors.textMuted, fontSize: 11 },
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: spacing.lg },
   footer: { alignItems: 'center', gap: spacing.md, marginTop: spacing.lg },
   footerButton: {
     alignSelf: 'stretch',
-    borderRadius: radius.full,
-    borderWidth: 1.5,
-    borderColor: colors.accent,
-    paddingVertical: 12,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.accentMuted,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  footerButtonText: { color: colors.accent, fontWeight: '700', fontSize: 14 },
-  manualText: { color: colors.textMuted, fontWeight: '600', textDecorationLine: 'underline' },
+  footerButtonInner: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
+  footerButtonText: { color: colors.accentDark, fontWeight: '600', fontSize: 15, flexShrink: 1 },
+  manualText: { color: colors.accentDark, fontWeight: '600', fontSize: 15, paddingVertical: spacing.xs },
   picker: { padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xl * 2 },
-  backText: { color: colors.accent, fontWeight: '700', fontSize: 15 },
-  pickerName: { color: colors.text, fontSize: 22, fontWeight: '800', marginTop: spacing.sm },
+  backText: { color: colors.accent, fontWeight: '600', fontSize: 15 },
+  pickerName: { color: colors.text, fontSize: 22, fontWeight: '700', marginTop: spacing.sm },
   pickerBrand: { color: colors.textMuted, fontSize: 14 },
-  label: { color: colors.textMuted, fontSize: 13, fontWeight: '700', marginTop: spacing.md },
+  label: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginTop: spacing.md },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
   unitRow: { gap: spacing.sm },
   unitChip: {
     paddingHorizontal: 14,
@@ -417,7 +428,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   unitChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  unitText: { color: colors.text, fontWeight: '700', fontSize: 13 },
+  unitText: { color: colors.text, fontWeight: '600', fontSize: 13 },
   unitTextActive: { color: colors.white },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   countInput: {
@@ -427,7 +438,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: 12,
     fontSize: 26,
-    fontWeight: '800',
+    fontWeight: '700',
     color: colors.text,
   },
   countUnit: { color: colors.textMuted, fontSize: 20, fontWeight: '700' },
@@ -448,7 +459,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   total: { flex: 1, alignItems: 'center' },
-  totalValue: { color: colors.text, fontSize: 18, fontWeight: '800' },
+  totalValue: { color: colors.text, fontSize: 18, fontWeight: '600' },
   totalStrong: { color: colors.accent, fontSize: 22 },
   totalUnit: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   totalLabel: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
@@ -460,5 +471,5 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
   },
-  addText: { color: colors.white, fontSize: 16, fontWeight: '800' },
+  addText: { color: colors.white, fontSize: 16, fontWeight: '600' },
 });

@@ -11,8 +11,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CarbsIcon, FatIcon, ProteinIcon } from '../components/NutritionIcons';
-import { MealIcon } from '../components/NavIcons';
 import { useApp } from '../context/AppContext';
 import { RECIPES } from '../data/recipes';
 import { track } from '../lib/analytics';
@@ -23,6 +21,7 @@ import { RootStackParamList } from '../navigation/types';
 import { todayIso } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
 import { RecipeIngredient } from '../types';
+import { friendlyError } from '../lib/errors';
 
 const PLURAL_UNITS: Record<string, string> = { clove: 'cloves', slice: 'slices', pinch: 'pinches' };
 
@@ -101,7 +100,7 @@ export function RecipeDetailScreen() {
         if (!cancelled) setMethod(m);
       })
       .catch((err) => {
-        if (!cancelled) setMethodError(err instanceof Error ? err.message : t.recipes.methodFailed);
+        if (!cancelled) setMethodError(friendlyError(err, t, t.recipes.methodFailed));
       })
       .finally(() => {
         if (!cancelled) setMethodLoading(false);
@@ -153,18 +152,22 @@ export function RecipeDetailScreen() {
           {servingsLabel ? ` · ${servingsLabel}` : ''}
         </Text>
 
-        <View style={styles.caloriesRow}>
-          <MealIcon size={22} color={colors.ink} />
-          <Text style={styles.caloriesText}>{recipe.calories} kcal</Text>
+        <View style={styles.nutrition}>
+          <View style={styles.nutritionItem}>
+            <Text style={styles.kcalValue}>{recipe.calories}</Text>
+            <Text style={styles.nutritionLabel}>kcal</Text>
+          </View>
+          <View style={styles.nutritionDivider} />
+          <MacroStat color={colors.protein} label={t.onboarding.protein} grams={recipe.proteinG} />
+          <MacroStat color={colors.carbs} label={t.onboarding.carbs} grams={recipe.carbsG} />
+          <MacroStat color={colors.fat} label={t.onboarding.fat} grams={recipe.fatG} />
         </View>
 
-        <View style={styles.macroRow}>
-          <MacroStat Icon={CarbsIcon} color={colors.carbs} label={t.onboarding.carbs} grams={recipe.carbsG} />
-          <MacroStat Icon={FatIcon} color={colors.fat} label={t.onboarding.fat} grams={recipe.fatG} />
-          <MacroStat Icon={ProteinIcon} color={colors.protein} label={t.onboarding.protein} grams={recipe.proteinG} />
-        </View>
-
-        <Pressable style={styles.logButton} onPress={handleLog} disabled={saving}>
+        <Pressable
+          style={({ pressed }) => [styles.logButton, pressed && styles.pressed]}
+          onPress={handleLog}
+          disabled={saving}
+        >
           {saving ? (
             <ActivityIndicator color={colors.background} />
           ) : (
@@ -222,97 +225,84 @@ export function RecipeDetailScreen() {
   );
 }
 
-function MacroStat({
-  Icon,
-  color,
-  label,
-  grams,
-}: {
-  Icon: React.ComponentType<{ size?: number; color: string }>;
-  color: string;
-  label: string;
-  grams: number;
-}) {
+function MacroStat({ color, label, grams }: { color: string; label: string; grams: number }) {
   return (
-    <View style={styles.macroStat}>
-      <View style={[styles.macroRing, { borderColor: color }]}>
-        <Icon size={20} color={color} />
+    <View style={styles.nutritionItem}>
+      <Text style={styles.macroValue}>
+        {grams}
+        <Text style={styles.macroUnit}>g</Text>
+      </Text>
+      <View style={styles.macroLabelRow}>
+        <View style={[styles.macroDot, { backgroundColor: color }]} />
+        <Text style={styles.nutritionLabel} numberOfLines={1}>
+          {label}
+        </Text>
       </View>
-      <Text style={styles.macroGrams}>{grams}g</Text>
-      <Text style={styles.macroLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1, backgroundColor: colors.surface },
+  pressed: { opacity: 0.85 },
   hero: {
-    height: 240,
+    height: 300,
     backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroEmoji: { fontSize: 72 },
   heroImage: { width: '100%', height: '100%' },
-  body: { padding: spacing.lg },
+  body: {
+    marginTop: -22,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
   name: {
     color: colors.text,
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '700',
+    letterSpacing: -0.4,
   },
   time: {
     color: colors.textMuted,
-    fontSize: 14,
-    marginTop: 4,
+    fontSize: 15,
+    marginTop: 6,
   },
-  caloriesRow: {
+  nutrition: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
     marginTop: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 18,
+    borderCurve: 'continuous',
+    backgroundColor: colors.background,
   },
-  caloriesText: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  macroRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: spacing.lg,
-  },
-  macroStat: {
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  macroRing: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.full,
-    borderWidth: 2,
+  nutritionItem: { flex: 1, alignItems: 'center', gap: 4 },
+  nutritionDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: '#C7C7CC', marginVertical: 4 },
+  kcalValue: { color: colors.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  macroValue: { color: colors.text, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  macroUnit: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
+  macroLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  macroDot: { width: 7, height: 7, borderRadius: 3.5 },
+  nutritionLabel: { color: colors.textMuted, fontSize: 13 },
+  logButton: {
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  macroGrams: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  macroLabel: {
-    color: colors.textMuted,
-    fontSize: 12,
-  },
-  logButton: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
   },
   logButtonText: {
-    color: colors.background,
-    fontWeight: '700',
-    fontSize: 16,
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 17,
   },
   methodLoading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg },
   methodNote: { color: colors.textMuted, fontSize: 13, marginTop: spacing.sm },
@@ -323,7 +313,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
     marginTop: 8,
   },
   ingredientText: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 22 },
@@ -336,6 +326,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumberText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
+  stepNumberText: { color: colors.primaryDark, fontWeight: '600', fontSize: 13 },
   stepText: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 22 },
 });

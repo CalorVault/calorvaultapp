@@ -22,6 +22,7 @@ import { RootStackParamList } from '../navigation/types';
 import { removeFoodEntry, updateFoodEntry } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
 import { FoodEntry, Micros } from '../types';
+import { friendlyError } from '../lib/errors';
 
 type Route = RouteProp<RootStackParamList, 'EditEntry'>;
 
@@ -120,7 +121,7 @@ export function EditEntryScreen() {
       });
       setExtraMicros(r.micros);
     } catch (err) {
-      Alert.alert(t.logFood.lookUpFailedTitle, err instanceof Error ? err.message : String(err));
+      Alert.alert(t.logFood.lookUpFailedTitle, friendlyError(err, t));
     } finally {
       setLookingUp(false);
     }
@@ -362,7 +363,7 @@ const styles = StyleSheet.create({
   container: { padding: spacing.lg, paddingBottom: spacing.xl * 2, gap: spacing.sm },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.4 },
-  label: { color: colors.textMuted, fontSize: 13, fontWeight: '700', marginTop: spacing.sm },
+  label: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginTop: spacing.sm },
   input: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -384,7 +385,7 @@ const styles = StyleSheet.create({
   },
   stepText: { color: colors.white, fontSize: 24, fontWeight: '700', marginTop: -2 },
   portionCenter: { flex: 1, alignItems: 'center' },
-  factorText: { color: colors.text, fontSize: 26, fontWeight: '800' },
+  factorText: { color: colors.text, fontSize: 26, fontWeight: '700' },
   quantityText: { color: colors.textMuted, fontSize: 13 },
   chipRow: { flexDirection: 'row', gap: spacing.sm },
   chip: {
@@ -396,7 +397,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  chipText: { color: colors.text, fontWeight: '700' },
+  chipText: { color: colors.text, fontWeight: '600' },
   chipTextActive: { color: colors.white },
   gramsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   gramsLabel: { color: colors.text, fontSize: 14, fontWeight: '600' },
@@ -408,7 +409,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     color: colors.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   numbersRow: { flexDirection: 'row', gap: spacing.sm },
   numberField: { flex: 1, alignItems: 'center', gap: 4 },
@@ -423,10 +424,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     color: colors.text,
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   lockedText: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  unlockText: { color: colors.accent, fontSize: 14, fontWeight: '700', marginTop: 4 },
+  unlockText: { color: colors.accent, fontSize: 14, fontWeight: '600', marginTop: 4 },
   approx: { color: colors.textMuted, fontSize: 11 },
   addRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   addInput: { flex: 1, backgroundColor: colors.background },
@@ -438,7 +439,7 @@ const styles = StyleSheet.create({
     minWidth: 80,
     alignItems: 'center',
   },
-  lookUpText: { color: colors.white, fontWeight: '700' },
+  lookUpText: { color: colors.white, fontWeight: '600' },
   addButton: {
     borderRadius: radius.full,
     borderWidth: 1.5,
@@ -446,7 +447,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     alignItems: 'center',
   },
-  addButtonText: { color: colors.accent, fontWeight: '800', fontSize: 15 },
+  addButtonText: { color: colors.accent, fontWeight: '600', fontSize: 15 },
   saveButton: {
     marginTop: spacing.md,
     backgroundColor: colors.ink,
@@ -454,7 +455,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
   },
-  saveText: { color: colors.white, fontSize: 16, fontWeight: '800' },
+  saveText: { color: colors.white, fontSize: 16, fontWeight: '600' },
   deleteButton: { alignItems: 'center', paddingVertical: spacing.sm },
-  deleteText: { color: colors.danger, fontWeight: '700' },
+  deleteText: { color: colors.danger, fontWeight: '600' },
 });

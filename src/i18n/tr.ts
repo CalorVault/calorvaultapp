@@ -10,6 +10,11 @@ const tr: Translations = {
     done: "Bitti",
     settings: "Ayarlar",
   },
+  errors: {
+    network: "Şu anda bağlanılamıyor. İnternet bağlantını kontrol et ve tekrar dene.",
+    server: "CalorVault şu anda çok yoğun. Bir dakika sonra tekrar dene.",
+    generic: "Bir şeyler ters gitti. Tekrar dene.",
+  },
   nav: {
     home: "Ana Sayfa",
     progress: "İlerleme",
@@ -175,7 +180,7 @@ const tr: Translations = {
       eatingOut: "Kalorileri tahmin etmek için restoran yemeklerinin fotoğrafını çek",
     },
     letsGo: "Hadi başlayalım",
-    tryTitle: "CalorVault Premium’u ücretsiz denemeni istiyoruz",
+    tryTitle: "Ücretsiz denemeni istiyoruz",
     trySubtitle: "{days} gün boyunca her şey açık.",
     tryToday: "Bugün",
     tryTodayText: "Fotoğraf ve sesle kayıt ile yapay zekâ yemek önerilerinin kilidini aç.",
@@ -507,6 +512,7 @@ const tr: Translations = {
     tabs: { scan: "Tara", voice: "Ses", manual: "Elle", ask: "Sor", recent: "Son" },
     scanModes: { auto: "Otomatik", meal: "Öğün", barcode: "Barkod", label: "Etiket", drink: "İçecek" },
     scannerSuffix: "Tarayıcı",
+    healthScoreScanner: "Sağlık Puanı Tarayıcısı",
     needCameraPermission: "CalorVault, yemeğini ve barkodları taramak için kamerayı kullanır.",
     grantCameraAccess: "Devam",
     cameraTurnedOff: "Kamera erişimi kapalı. Ayarlar’dan açabilirsin.",

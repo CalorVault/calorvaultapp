@@ -3,12 +3,16 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { LogoScanFrame } from '../components/FlameLogo';
+import { Glow } from '../components/Glow';
 import { useApp } from '../context/AppContext';
+import { track } from '../lib/analytics';
 import { usePremiumOffer } from '../lib/usePremiumOffer';
 import { colors, radius, spacing } from '../theme';
 import { PaywallView } from './PaywallScreen';
 
-const WAIT_MS = 2500;
+// Setup starts loading the offer early, so this is normally instant; on a slow
+// connection, give the App Store a little longer before showing the plans.
+const WAIT_MS = 6000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function fill(template: string, values: Record<string, string | number>): string {
@@ -37,8 +41,14 @@ export function PremiumOfferScreen({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     if (stage !== 'wait') return;
-    if (ready) setStage(days > 0 ? 'try' : 'plans');
-    else if (waited) setStage('plans');
+    if (ready && days > 0) {
+      track('trial_offer_viewed', { days });
+      setStage('try');
+    } else if (ready || waited) {
+      // Counts how often the free-trial page is skipped, and why.
+      track('trial_offer_skipped', { reason: ready ? 'no_trial' : 'store_slow' });
+      setStage('plans');
+    }
   }, [stage, ready, waited, days]);
 
   if (stage === 'wait') {
@@ -74,12 +84,17 @@ export function PremiumOfferScreen({ onDone }: { onDone: () => void }) {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.brand}>
-          <LogoScanFrame size={84} />
+          <Glow size={80} strength={0.2}>
+            <LogoScanFrame size={80} />
+          </Glow>
           <View style={styles.pill}>
             <Text style={styles.pillText}>PREMIUM</Text>
           </View>
         </View>
-        <Text style={styles.title}>{f.tryTitle}</Text>
+        {/* On iPhone, keep a single word from sitting alone on the last line. */}
+        <Text style={styles.title} lineBreakStrategyIOS="push-out">
+          {f.tryTitle}
+        </Text>
         <Text style={styles.subtitle}>{fill(f.trySubtitle, { days })}</Text>
 
         <View style={styles.timeline}>
@@ -87,7 +102,7 @@ export function PremiumOfferScreen({ onDone }: { onDone: () => void }) {
             <View key={i} style={styles.row}>
               <View style={styles.rail}>
                 <View style={[styles.dot, i === 0 && styles.dotFirst]}>{row.icon}</View>
-                {i < rows.length - 1 && <View style={styles.line} />}
+                {i < rows.length - 1 && <View style={[styles.line, i === 0 && styles.lineFirst]} />}
               </View>
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>{row.title}</Text>
@@ -105,7 +120,10 @@ export function PremiumOfferScreen({ onDone }: { onDone: () => void }) {
         </View>
         <Pressable
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-          onPress={() => setStage('plans')}
+          onPress={() => {
+            track('trial_offer_tapped');
+            setStage('plans');
+          }}
         >
           <Text style={styles.buttonText}>{f.tryButton}</Text>
         </Pressable>
@@ -156,58 +174,60 @@ function StarIcon() {
 function Tick() {
   return (
     <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-      <Path d="M5 12.5L10 17.5L19 7" stroke={colors.text} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M5 12.5L10 17.5L19 7" stroke={colors.accent} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.surface },
   center: { alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   body: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.lg },
-  brand: { alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg },
+  brand: { alignItems: 'center', gap: 14, marginBottom: spacing.lg },
   pill: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentMuted,
     borderRadius: radius.full,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 12,
     paddingVertical: 4,
   },
-  pillText: { color: colors.white, fontSize: 12, fontWeight: '800', letterSpacing: 1.5 },
-  title: { color: colors.text, fontSize: 28, fontWeight: '800', lineHeight: 34, textAlign: 'center' },
-  subtitle: { color: colors.textMuted, fontSize: 16, textAlign: 'center', marginTop: spacing.sm },
-  timeline: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    marginTop: spacing.xl,
+  pillText: { color: colors.accentDark, fontSize: 12, fontWeight: '600', letterSpacing: 1.5 },
+  title: {
+    color: colors.text,
+    fontSize: 30,
+    fontWeight: '700',
+    lineHeight: 36,
+    letterSpacing: -0.4,
+    textAlign: 'center',
   },
-  row: { flexDirection: 'row', gap: spacing.md },
-  rail: { alignItems: 'center', width: 36 },
+  subtitle: { color: colors.textMuted, fontSize: 17, lineHeight: 23, textAlign: 'center', marginTop: spacing.sm },
+  timeline: { marginTop: 36, paddingHorizontal: spacing.xs },
+  row: { flexDirection: 'row', gap: 16 },
+  rail: { alignItems: 'center', width: 40 },
   dot: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dotFirst: { backgroundColor: colors.accent },
-  line: { width: 3, flex: 1, minHeight: 18, backgroundColor: colors.border, marginVertical: 4 },
-  rowText: { flex: 1, paddingBottom: spacing.lg, paddingTop: 6 },
-  rowTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
-  rowBody: { fontSize: 14, color: colors.textMuted, marginTop: 2, lineHeight: 20 },
-  footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
+  line: { width: 3, flex: 1, minHeight: 20, borderRadius: 2, backgroundColor: '#E5E5EA', marginVertical: 6 },
+  lineFirst: { backgroundColor: colors.accent },
+  rowText: { flex: 1, paddingBottom: 26, paddingTop: 8 },
+  rowTitle: { fontSize: 17, fontWeight: '600', color: colors.text, letterSpacing: -0.2 },
+  rowBody: { fontSize: 15, color: colors.textMuted, marginTop: 3, lineHeight: 21 },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 12 },
   noPayment: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  noPaymentText: { fontSize: 14, fontWeight: '700', color: colors.text },
+  noPaymentText: { fontSize: 15, fontWeight: '600', color: colors.text },
   button: {
     backgroundColor: colors.ink,
-    borderRadius: radius.lg,
+    borderRadius: 28,
+    borderCurve: 'continuous',
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { color: colors.white, fontSize: 17, fontWeight: '800' },
+  buttonText: { color: colors.white, fontSize: 17, fontWeight: '600' },
 });

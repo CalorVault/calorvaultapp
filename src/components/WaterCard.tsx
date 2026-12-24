@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   amount: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   amountMuted: {
     color: colors.textMuted,
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '600',
     lineHeight: 20,
   },
   buttonTextPrimary: {

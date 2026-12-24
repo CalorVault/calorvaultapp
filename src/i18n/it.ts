@@ -10,6 +10,11 @@ const it: Translations = {
     done: 'Fatto',
     settings: 'Impostazioni',
   },
+  errors: {
+    network: "Impossibile connettersi ora. Controlla la connessione a internet e riprova.",
+    server: "CalorVault è molto occupato in questo momento. Riprova tra un minuto.",
+    generic: "Qualcosa è andato storto. Riprova.",
+  },
   nav: {
     home: 'Home',
     progress: 'Progressi',
@@ -176,7 +181,7 @@ const it: Translations = {
       eatingOut: "Fotografa i piatti al ristorante per stimare le calorie",
     },
     letsGo: "Iniziamo",
-    tryTitle: "Vogliamo che provi CalorVault Premium gratis",
+    tryTitle: "Vogliamo che lo provi gratis",
     trySubtitle: "Tutto sbloccato per {days} giorni.",
     tryToday: "Oggi",
     tryTodayText: "Sblocca la registrazione con foto e voce e le idee pasto con l’IA.",
@@ -513,6 +518,7 @@ const it: Translations = {
     tabs: { scan: 'Scansiona', voice: 'Voce', manual: 'Manuale', ask: 'Chiedi', recent: 'Recenti' },
     scanModes: { auto: 'Auto', meal: 'Pasto', barcode: 'Codice a barre', label: 'Etichetta', drink: 'Bevanda' },
     scannerSuffix: 'Scanner',
+    healthScoreScanner: "Scanner Punteggio salute",
     needCameraPermission: 'CalorVault usa la fotocamera per scansionare il tuo cibo e i codici a barre.',
     grantCameraAccess: 'Continua',
     cameraTurnedOff: 'L’accesso alla fotocamera è disattivato. Puoi attivarlo in Impostazioni.',

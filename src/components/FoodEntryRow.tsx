@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.text,
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 14,
   },
   time: {
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   },
   calorieText: {
     color: colors.text,
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 13,
   },
   deleteButton: {

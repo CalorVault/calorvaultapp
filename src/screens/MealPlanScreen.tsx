@@ -22,6 +22,7 @@ import { RootStackParamList } from '../navigation/types';
 import { getMealPlan, saveMealPlan, todayIso } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
 import { DayMealPlan, PlannedMeal, RecipeCategory } from '../types';
+import { friendlyError } from '../lib/errors';
 
 function makeId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -47,7 +48,7 @@ export function MealPlanScreen() {
     try {
       await persist(generateMealPlan(plan, todayIso()));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.mealPlan.failed);
+      setError(friendlyError(err, t, t.mealPlan.failed));
     } finally {
       setBuilding(false);
     }
@@ -344,7 +345,7 @@ const styles = StyleSheet.create({
   slotLabel: {
     color: colors.textMuted,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -360,7 +361,7 @@ const styles = StyleSheet.create({
   thumbImage: { width: '100%', height: '100%' },
   thumbEmoji: { fontSize: 30 },
   mealInfo: { flex: 1, gap: 2 },
-  mealName: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  mealName: { color: colors.text, fontSize: 16, fontWeight: '600' },
   mealMeta: { color: colors.textMuted, fontSize: 13 },
   mealMacros: { color: colors.text, fontSize: 13, fontWeight: '500' },
   mealActions: { flexDirection: 'row', gap: spacing.sm },
@@ -371,7 +372,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm + 2,
     alignItems: 'center',
   },
-  swapText: { color: colors.text, fontWeight: '700' },
+  swapText: { color: colors.text, fontWeight: '600' },
   logButton: {
     flex: 1,
     backgroundColor: colors.primary,
@@ -380,7 +381,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logButtonDone: { backgroundColor: colors.primaryMuted },
-  logText: { color: colors.background, fontWeight: '700' },
+  logText: { color: colors.background, fontWeight: '600' },
   logTextDone: { color: colors.primaryDark },
   newPlanButton: {
     borderWidth: 1,
@@ -390,5 +391,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: spacing.sm,
   },
-  newPlanText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
+  newPlanText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
 });

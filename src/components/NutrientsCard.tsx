@@ -48,10 +48,10 @@ export function NutrientsCard({ entries, onUnlock }: { entries: FoodEntry[]; onU
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   chevron: { transform: [{ rotate: '90deg' }] },
   chevronOpen: { transform: [{ rotate: '-90deg' }] },
   text: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
-  unlock: { color: colors.accent, fontSize: 14, fontWeight: '700', marginTop: 4 },
+  unlock: { color: colors.accent, fontSize: 14, fontWeight: '600', marginTop: 4 },
   note: { color: colors.textMuted, fontSize: 11 },
 });

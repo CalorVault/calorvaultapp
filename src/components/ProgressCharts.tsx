@@ -47,6 +47,9 @@ export const PANEL = {
 // react-native-svg falls back to a serif face on web; iOS uses the system font.
 const AXIS_FONT = Platform.OS === 'web' ? 'sans-serif' : undefined;
 
+const EMPTY_CALORIES_SCALE = 2000;
+const EMPTY_GRAMS_SCALE = 100;
+
 function niceMax(value: number): number {
   if (value <= 0) return 1;
   const exp = Math.pow(10, Math.floor(Math.log10(value)));
@@ -177,7 +180,9 @@ export function CaloriesChart({
   dark,
 }: ChartProps & { target: number; dark?: boolean }) {
   const { width, onLayout } = useWidth();
-  const g = geometry(width, days.length, Math.max(target, ...days.map((d) => d.calories)));
+  // With no goal and nothing logged yet, scale to a typical day so the axis
+  // reads 0, 1k, 2k rather than tiny fractions.
+  const g = geometry(width, days.length, Math.max(target > 0 ? target : EMPTY_CALORIES_SCALE, ...days.map((d) => d.calories)));
   return (
     <View onLayout={onLayout}>
       {width > 0 && (
@@ -218,7 +223,7 @@ export function CaloriesChart({
 export function MacroStackChart({ days, selectedDate, onSelect }: ChartProps) {
   const { width, onLayout } = useWidth();
   const totals = days.map((d) => d.proteinG + d.fatG + d.carbsG);
-  const g = geometry(width, days.length, Math.max(...totals, 1));
+  const g = geometry(width, days.length, Math.max(...totals, EMPTY_GRAMS_SCALE));
   return (
     <View onLayout={onLayout}>
       {width > 0 && (
@@ -301,12 +306,12 @@ const styles = StyleSheet.create({
   swatch: { width: 10, height: 10, borderRadius: 3 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  legendValue: { color: colors.text, fontSize: 12, fontWeight: '700' },
+  legendValue: { color: colors.text, fontSize: 12, fontWeight: '600' },
   meter: { gap: 6 },
   meterHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   meterKey: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   meterLabel: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  meterValue: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  meterValue: { color: colors.text, fontSize: 14, fontWeight: '600' },
   meterTarget: { color: colors.textMuted, fontWeight: '500' },
   meterTrack: { height: 10, borderRadius: radius.full, overflow: 'hidden' },
   meterFill: { height: '100%', borderRadius: radius.full },
@@ -521,7 +526,7 @@ export const panelStyles = StyleSheet.create({
     elevation: 1,
   },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  title: { color: PANEL.text, fontSize: 17, fontWeight: '700' },
+  title: { color: PANEL.text, fontSize: 17, fontWeight: '600' },
   meta: { color: PANEL.muted, fontSize: 12, fontWeight: '600' },
   legendRow: { flexDirection: 'row', justifyContent: 'space-between' },
   legendItem: { flex: 1, gap: 2 },
@@ -537,11 +542,11 @@ export const panelStyles = StyleSheet.create({
     paddingTop: spacing.sm,
     gap: spacing.sm,
   },
-  detailDate: { color: PANEL.text, fontSize: 13, fontWeight: '700', minWidth: 56 },
+  detailDate: { color: PANEL.text, fontSize: 13, fontWeight: '600', minWidth: 56 },
   detailValues: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   detailValue: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   detailText: { color: PANEL.text, fontSize: 12 },
   openDay: { backgroundColor: PANEL.text, borderRadius: radius.full, paddingVertical: 5, paddingHorizontal: 10 },
-  openDayText: { color: PANEL.card, fontWeight: '700', fontSize: 12 },
+  openDayText: { color: PANEL.card, fontWeight: '600', fontSize: 12 },
   hint: { color: PANEL.muted, fontSize: 11 },
 });

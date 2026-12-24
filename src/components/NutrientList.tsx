@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   row: { gap: 5 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   label: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  value: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  value: { color: colors.text, fontSize: 13, fontWeight: '600' },
   target: { color: colors.textMuted, fontWeight: '500' },
   track: { height: 6, borderRadius: radius.full, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.full },

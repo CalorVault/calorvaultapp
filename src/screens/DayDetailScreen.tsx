@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },

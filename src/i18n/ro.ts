@@ -10,6 +10,11 @@ const ro: Translations = {
     done: 'Gata',
     settings: 'Setări',
   },
+  errors: {
+    network: "Nu ne putem conecta acum. Verifică-ți conexiunea la internet și încearcă din nou.",
+    server: "CalorVault e foarte ocupat acum. Încearcă din nou peste un minut.",
+    generic: "Ceva nu a mers bine. Încearcă din nou.",
+  },
   nav: {
     home: 'Acasă',
     progress: 'Progres',
@@ -176,7 +181,7 @@ const ro: Translations = {
       eatingOut: "Fotografiază mesele de la restaurant ca să estimezi caloriile",
     },
     letsGo: "Să începem",
-    tryTitle: "Vrem să încerci CalorVault Premium gratuit",
+    tryTitle: "Vrem să-l încerci gratuit",
     trySubtitle: "Totul deblocat timp de {days} zile.",
     tryToday: "Azi",
     tryTodayText: "Deblochezi notarea prin poză și voce și ideile de mese cu AI.",
@@ -513,6 +518,7 @@ const ro: Translations = {
     tabs: { scan: 'Scanează', voice: 'Voce', manual: 'Manual', ask: 'Întreabă', recent: 'Recente' },
     scanModes: { auto: 'Auto', meal: 'Masă', barcode: 'Cod de bare', label: 'Etichetă', drink: 'Băutură' },
     scannerSuffix: 'Scaner',
+    healthScoreScanner: "Scaner pentru scorul de sănătate",
     needCameraPermission: 'CalorVault folosește camera pentru a-ți scana mâncarea și codurile de bare.',
     grantCameraAccess: 'Continuă',
     cameraTurnedOff: 'Accesul la cameră este dezactivat. Îl poți activa din Setări.',
