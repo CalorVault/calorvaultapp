@@ -73,7 +73,7 @@ export function SettingsScreen() {
   const [waterTargetInput, setWaterTargetInput] = useState(String(waterTargetMl));
   const [exporting, setExporting] = useState(false);
   const [restoringPurchases, setRestoringPurchases] = useState(false);
-  const [reminder, setReminder] = useState<ReminderSettings>({ enabled: false, time: '18:00' });
+  const [reminder, setReminder] = useState<ReminderSettings>({ enabled: false, time: '12:00' });
   const [usageStats, setUsageStatsState] = useState(isUsageStatsOn());
   const [savingReminder, setSavingReminder] = useState(false);
 

@@ -116,7 +116,7 @@ const LBS = Array.from({ length: 550 - LB_MIN + 1 }, (_, i) => `${LB_MIN + i} lb
 const LB_PER_KG = 2.20462;
 const KCAL_PER_KG = 7700;
 const BUILD_MS = 3200;
-const REMINDER_TIME = '18:00';
+const REMINDER_TIME = '12:00';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PRELOAD_OFFER_MS = 4000;
 

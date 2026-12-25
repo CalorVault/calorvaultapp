@@ -327,7 +327,7 @@ export async function saveWaterTarget(ml: number): Promise<void> {
 
 export async function getReminderSettings(): Promise<ReminderSettings> {
   const raw = await safeGetItem(KEYS.reminderSettings);
-  return raw ? (JSON.parse(raw) as ReminderSettings) : { enabled: false, time: '18:00' };
+  return raw ? (JSON.parse(raw) as ReminderSettings) : { enabled: false, time: '12:00' };
 }
 
 export async function saveReminderSettings(settings: ReminderSettings): Promise<void> {

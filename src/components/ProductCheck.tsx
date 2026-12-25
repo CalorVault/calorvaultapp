@@ -6,6 +6,8 @@ import { BarcodeResult } from '../lib/barcodeApi';
 import { colors, radius, spacing } from '../theme';
 import { HealthierAlternatives } from './HealthierAlternatives';
 import { HealthScoreCard } from './HealthScoreCard';
+import { ProteinScoreCard } from './ProteinScoreCard';
+import { SugarCard } from './SugarCard';
 
 // Long ingredient lists start folded to about six lines.
 const FOLD_AT_CHARS = 220;
@@ -57,6 +59,9 @@ export function ProductCheck({
       </View>
 
       <HealthScoreCard health={health} />
+
+      {health.sugar ? <SugarCard sugar={health.sugar} level={health.sugarLevel} /> : null}
+      {health.proteinPer100kcal !== undefined ? <ProteinScoreCard per100kcal={health.proteinPer100kcal} /> : null}
 
       {onOpenProduct ? (
         <HealthierAlternatives product={product} score={health.score} onOpen={onOpenProduct} />

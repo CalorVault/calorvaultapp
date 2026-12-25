@@ -3,9 +3,9 @@ import { LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from 'react
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { colors } from '../theme';
 
-// Black in the top-left easing to a soft charcoal in the bottom-right,
+// Near-black in the top-left easing to a lighter slate in the bottom-right,
 // shared by the dark cards (Community score, Plan my whole day, the logo frame).
-export const SHADED_GRADIENT = ['#0A0A0A', '#1A1A1A', '#2C2C2E'] as const;
+export const SHADED_GRADIENT = ['#0B0F17', '#1A2230', '#3E4A5F'] as const;
 
 let gradientCounter = 0;
 

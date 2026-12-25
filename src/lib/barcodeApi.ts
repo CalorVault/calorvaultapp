@@ -44,10 +44,10 @@ export interface BarcodeResult {
 }
 
 export async function lookupBarcode(barcode: string): Promise<BarcodeResult> {
-  const cached = await getCached<BarcodeResult>('barcode6', barcode, BARCODE_CACHE_MS);
+  const cached = await getCached<BarcodeResult>('barcode7', barcode, BARCODE_CACHE_MS);
   if (cached) return cached;
   const result = await fetchBarcode(barcode);
-  await setCached('barcode6', barcode, result);
+  await setCached('barcode7', barcode, result);
   return result;
 }
 
@@ -71,8 +71,10 @@ async function fetchBarcode(barcode: string): Promise<BarcodeResult> {
   const n: OffNutriments = product.nutriments ?? {};
   const hasServing = typeof n['energy-kcal_serving'] === 'number';
 
+  const rawName = product.product_name || product.generic_name;
   const estimate: NutrientEstimate = {
-    foodName: product.product_name || product.generic_name || 'Unknown product',
+    // Some names arrive with tabs or double spaces in them.
+    foodName: typeof rawName === 'string' && rawName.trim() ? rawName.replace(/\s+/g, ' ').trim() : 'Unknown product',
     quantity: hasServing ? product.serving_size || '1 serving' : 'per 100g',
     calories: Math.round((hasServing ? n['energy-kcal_serving'] : n['energy-kcal_100g']) ?? 0),
     proteinG: Math.round((hasServing ? n.proteins_serving : n.proteins_100g) ?? 0),

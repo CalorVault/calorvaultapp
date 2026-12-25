@@ -289,7 +289,7 @@ export function RecipesScreen() {
                   return (
                     <Pressable
                       key={c.value}
-                      style={({ pressed }) => [styles.categoryTile, active && styles.categoryTileActive, pressed && styles.pressedDim]}
+                      style={({ pressed }) => [styles.categoryTile, pressed && styles.pressedDim]}
                       onPress={() => setCategory(active ? null : c.value)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
@@ -297,6 +297,7 @@ export function RecipesScreen() {
                       {c.image && <Image source={c.image} style={styles.categoryImage} resizeMode="cover" />}
                       <View style={styles.categoryShade} />
                       <Text style={styles.categoryLabel}>{c.label}</Text>
+                      {active && <View pointerEvents="none" style={styles.categoryRing} />}
                     </Pressable>
                   );
                 })}
@@ -530,15 +531,26 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
     justifyContent: 'flex-end',
-    padding: 10,
     backgroundColor: colors.surfaceAlt,
-    borderWidth: 2.5,
-    borderColor: 'transparent',
   },
-  categoryTileActive: { borderColor: colors.accent },
+  // The tile has no padding or border: on iPhone a 100% size leaves those out,
+  // which left an empty strip on the right and at the bottom of the photo.
   categoryImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  // Drawn on top of the photo, so the chosen tile's photo still fills it.
+  categoryRing: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    borderWidth: 2.5,
+    borderColor: colors.accent,
+  },
   categoryShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
   categoryLabel: {
+    margin: 10,
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',

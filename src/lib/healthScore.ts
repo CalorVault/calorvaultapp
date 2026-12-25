@@ -25,7 +25,34 @@ export interface ProductHealth {
   /** E-numbers such as "E330"; undefined when the product doesn't say. */
   additives?: string[];
   sugarLevel?: 'low' | 'moderate' | 'high';
+  /** Sugar in one serving, or in 100 g (100 ml for drinks) when no serving is listed. */
+  sugar?: SugarAmount;
+  /** Grams of protein per 100 kcal: what the Protein Score is based on. */
+  proteinPer100kcal?: number;
   reasons: { key: HealthReason; good: boolean }[];
+}
+
+export interface SugarAmount {
+  grams: number;
+  per: 'serving' | '100g' | '100ml';
+  /** The serving as printed on the pack, e.g. "330 ml" or "1 bar (55 g)". */
+  serving?: string;
+}
+
+export type ProteinGrade = 'a' | 'b' | 'c' | 'd' | 'e';
+
+// Grams of protein per 100 kcal. For example: chicken breast about 19, a
+// protein bar 10, eggs 9, milk 5, oats 3, crisps 1.
+const PROTEIN_GRADES: [number, ProteinGrade][] = [
+  [10, 'a'],
+  [7, 'b'],
+  [4, 'c'],
+  [2, 'd'],
+];
+
+export function proteinGrade(per100kcal: number): ProteinGrade {
+  for (const [min, grade] of PROTEIN_GRADES) if (per100kcal >= min) return grade;
+  return 'e';
 }
 
 const NUTRI_POINTS: Record<NutriGrade, number> = { a: 100, b: 75, c: 50, d: 25, e: 5 };
@@ -72,6 +99,34 @@ function per100g(product: Record<string, unknown>, name: string): number | undef
   return typeof v === 'number' ? v : undefined;
 }
 
+function isDrink(product: Record<string, unknown>): boolean {
+  const categories = Array.isArray(product.categories_tags) ? product.categories_tags : [];
+  const quantity = typeof product.quantity === 'string' ? product.quantity : '';
+  return categories.includes('en:beverages') || /\d\s*(ml|cl|l)\b/i.test(quantity);
+}
+
+function sugarAmount(product: Record<string, unknown>): SugarAmount | undefined {
+  const n = (product.nutriments ?? {}) as Record<string, unknown>;
+  const serving = typeof product.serving_size === 'string' ? product.serving_size.trim() : '';
+  const perServing = n.sugars_serving;
+  if (typeof perServing === 'number' && perServing >= 0 && perServing < 500) {
+    return { grams: perServing, per: 'serving', serving: serving || undefined };
+  }
+  const per100 = per100g(product, 'sugars');
+  if (per100 === undefined || per100 < 0 || per100 > 100) return undefined;
+  return { grams: per100, per: isDrink(product) ? '100ml' : '100g' };
+}
+
+function proteinDensity(product: Record<string, unknown>): number | undefined {
+  const protein = per100g(product, 'proteins');
+  const kcal = per100g(product, 'energy-kcal');
+  // Too few calories to judge, e.g. water, diet drinks or black coffee.
+  if (protein === undefined || kcal === undefined || protein < 0 || kcal < 5) return undefined;
+  const value = Math.round((protein / kcal) * 1000) / 10;
+  // A gram of protein has 4 kcal, so more than 25 g per 100 kcal means the label data is wrong.
+  return value <= 25 ? value : undefined;
+}
+
 export function productHealth(product: Record<string, unknown>): ProductHealth {
   const nutriGrade = grade(product);
   const nova = novaGroup(product);
@@ -107,5 +162,14 @@ export function productHealth(product: Record<string, unknown>): ProductHealth {
   const sugars = levels.sugars;
   const sugarLevel = sugars === 'low' || sugars === 'moderate' || sugars === 'high' ? sugars : undefined;
 
-  return { score, nutriGrade, nova, additives, sugarLevel, reasons };
+  return {
+    score,
+    nutriGrade,
+    nova,
+    additives,
+    sugarLevel,
+    sugar: sugarAmount(product),
+    proteinPer100kcal: proteinDensity(product),
+    reasons,
+  };
 }
