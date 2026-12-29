@@ -291,6 +291,7 @@ const ja: Translations = {
     done: "完了",
     delete: "削除",
     orDivider: "または",
+    continueWithEmail: "メールアドレスで続ける",
     forgotPassword: "パスワードをお忘れですか？",
     resetTitle: "パスワードを再設定",
     resetCopy: "アカウントのメールアドレスを入力すると、コードをお送りします。",

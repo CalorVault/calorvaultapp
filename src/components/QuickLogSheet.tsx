@@ -2,6 +2,8 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LogoScanFrame } from './FlameLogo';
+import { GradientCard, SHADED_GRADIENT } from './GradientCard';
+import { IconBadge } from './IconBadge';
 import { MicIcon, PlanDayIcon, SearchIcon } from './NavIcons';
 import { useApp } from '../context/AppContext';
 import { LogFoodTab } from '../navigation/types';
@@ -13,70 +15,71 @@ interface Props {
   onSelect: (tab: LogFoodTab, opts?: { autoStartVoice?: boolean }) => void;
 }
 
-const ICON_SIZE = 40;
+const BADGE_SIZE = 46;
+// The tab bar's height above the phone's safe area: the menu floats just above it.
+const TAB_BAR_HEIGHT = 50;
+// The cards are shaded, so the orange-and-white icons sit on a soft frosted square.
+const BADGE_BG = 'rgba(255,255,255,0.08)';
 
-// The "+" menu: a white sheet from the bottom with the four ways to log food.
+// The "+" menu: four dark shaded boxes floating just above the tab bar, each
+// with its icon and name in the middle. Scan comes first.
 export function QuickLogSheet({ visible, onClose, onSelect }: Props) {
   const { t } = useApp();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t.common.close}>
-        <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + spacing.md }]}>
-          <View style={styles.handle} />
-          <Text style={styles.title}>{t.nav.logFood}</Text>
-          <View style={styles.grid}>
-            <Option
-              icon={<LogoScanFrame size={ICON_SIZE} glyphScale={0.38} background={colors.ink} />}
-              label={t.quickLog.scan}
-              onPress={() => onSelect('camera')}
-            />
-            <Option
-              icon={
-                <View style={styles.iconWell}>
-                  <MicIcon size={20} color={colors.ink} />
-                </View>
-              }
-              label={t.quickLog.voiceTitle}
-              onPress={() => onSelect('voice', { autoStartVoice: true })}
-            />
-            <Option
-              icon={
-                <View style={styles.iconWell}>
-                  <SearchIcon size={20} color={colors.ink} />
-                </View>
-              }
-              label={t.quickLog.search}
-              onPress={() => onSelect('manual')}
-            />
-            <Option
-              icon={
-                <View style={styles.iconWell}>
-                  <PlanDayIcon size={20} color={colors.ink} />
-                </View>
-              }
-              label={t.quickLog.previousMeal}
-              onPress={() => onSelect('recent')}
-            />
-          </View>
-        </Pressable>
+      <Pressable
+        style={[styles.backdrop, { paddingBottom: insets.bottom + TAB_BAR_HEIGHT + spacing.md }]}
+        onPress={onClose}
+        accessibilityLabel={t.common.close}
+      >
+        <View style={styles.grid}>
+          <Tile
+            badge={<LogoScanFrame size={BADGE_SIZE} glyphScale={0.38} background={BADGE_BG} />}
+            label={t.quickLog.scan}
+            onPress={() => onSelect('camera')}
+          />
+          <Tile
+            badge={<IconBadge Icon={MicIcon} size={BADGE_SIZE} background={BADGE_BG} />}
+            label={t.quickLog.voiceTitle}
+            onPress={() => onSelect('voice', { autoStartVoice: true })}
+          />
+          <Tile
+            badge={<IconBadge Icon={SearchIcon} size={BADGE_SIZE} background={BADGE_BG} />}
+            label={t.quickLog.search}
+            onPress={() => onSelect('manual')}
+          />
+          <Tile
+            badge={<IconBadge Icon={PlanDayIcon} size={BADGE_SIZE} background={BADGE_BG} />}
+            label={t.quickLog.previousMeal}
+            onPress={() => onSelect('recent')}
+          />
+        </View>
       </Pressable>
     </Modal>
   );
 }
 
-function Option({ icon, label, onPress }: { icon: React.ReactNode; label: string; onPress: () => void }) {
+function Tile({ badge, label, onPress }: { badge: React.ReactNode; label: string; onPress: () => void }) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tileShadow, pressed && styles.pressed]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      {icon}
-      <Text style={styles.optionLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-        {label}
-      </Text>
+      <GradientCard style={styles.tile} stops={SHADED_GRADIENT}>
+        {badge}
+        <Text
+          style={styles.tileLabel}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          maxFontSizeMultiplier={1.2}
+        >
+          {label}
+        </Text>
+      </GradientCard>
     </Pressable>
   );
 }
@@ -84,58 +87,33 @@ function Option({ icon, label, onPress }: { icon: React.ReactNode; label: string
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderCurve: 'continuous',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
   },
-  handle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.border,
-    marginBottom: spacing.md,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: spacing.md,
-  },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  tileShadow: {
+    width: '48%',
+    flexGrow: 1,
+    borderRadius: radius.lg,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 6,
+  },
+  tile: {
+    flexGrow: 1,
+    borderRadius: radius.lg,
+    paddingVertical: 18,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
     gap: 10,
   },
-  option: {
-    width: '48.5%',
-    flexGrow: 1,
-    backgroundColor: colors.background,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    padding: spacing.md,
-    gap: 12,
-  },
-  pressed: { opacity: 0.6 },
-  iconWell: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    borderRadius: ICON_SIZE / 2,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionLabel: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
+  tileLabel: { color: colors.white, fontSize: 15, fontWeight: '700', textAlign: 'center' },
 });

@@ -291,6 +291,7 @@ const pl: Translations = {
     done: "Gotowe",
     delete: "Usuń",
     orDivider: "lub",
+    continueWithEmail: "Kontynuuj przez e-mail",
     forgotPassword: "Nie pamiętasz hasła?",
     resetTitle: "Zresetuj hasło",
     resetCopy: "Wpisz e-mail swojego konta, a wyślemy Ci kod.",

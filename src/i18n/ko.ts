@@ -291,6 +291,7 @@ const ko: Translations = {
     done: "완료",
     delete: "삭제",
     orDivider: "또는",
+    continueWithEmail: "이메일로 계속하기",
     forgotPassword: "비밀번호를 잊으셨나요?",
     resetTitle: "비밀번호 재설정",
     resetCopy: "계정 이메일을 입력하면 코드를 보내 드려요.",

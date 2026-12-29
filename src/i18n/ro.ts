@@ -294,6 +294,7 @@ const ro: Translations = {
     done: "Gata",
     delete: 'Șterge',
     orDivider: "sau",
+    continueWithEmail: "Continuă cu emailul",
     forgotPassword: "Ai uitat parola?",
     resetTitle: "Resetează parola",
     resetCopy: "Introdu emailul contului și îți trimitem un cod.",

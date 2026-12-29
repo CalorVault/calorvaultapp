@@ -291,6 +291,7 @@ const zh: Translations = {
     done: "完成",
     delete: "删除",
     orDivider: "或",
+    continueWithEmail: "通过电子邮件继续",
     forgotPassword: "忘记密码？",
     resetTitle: "重置密码",
     resetCopy: "输入你的账户邮箱，我们会给你发送验证码。",

@@ -291,6 +291,7 @@ const ru: Translations = {
     done: "Готово",
     delete: "Удалить",
     orDivider: "или",
+    continueWithEmail: "Продолжить с эл. почтой",
     forgotPassword: "Забыли пароль?",
     resetTitle: "Сброс пароля",
     resetCopy: "Введите почту вашего аккаунта, и мы пришлём код.",

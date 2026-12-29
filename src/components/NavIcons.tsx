@@ -106,6 +106,16 @@ export function CommunityIcon({ size = 20, color }: IconProps) {
 }
 
 /** `fill` optionally colours the inside of the lens (two-tone badges). */
+// An envelope, for "Continue with Email".
+export function MailIcon({ size = 20, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x="3" y="5" width="18" height="14" rx="2.5" stroke={color} strokeWidth={1.8} />
+      <Path d="M4.5 7.5l7.5 5.5 7.5-5.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export function SearchIcon({ size = 20, color, fill }: IconProps & { fill?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

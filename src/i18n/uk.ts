@@ -291,6 +291,7 @@ const uk: Translations = {
     done: "Готово",
     delete: "Видалити",
     orDivider: "або",
+    continueWithEmail: "Продовжити з ел. поштою",
     forgotPassword: "Забули пароль?",
     resetTitle: "Скидання пароля",
     resetCopy: "Введіть пошту вашого акаунта, і ми надішлемо код.",

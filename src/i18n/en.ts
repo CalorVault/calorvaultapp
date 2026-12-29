@@ -296,6 +296,7 @@ const en = {
     done: "Done",
     delete: 'Delete',
     orDivider: "or",
+    continueWithEmail: "Continue with Email",
     forgotPassword: "Forgot password?",
     resetTitle: "Reset your password",
     resetCopy: "Enter your account email and we'll send you a code.",

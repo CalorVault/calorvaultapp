@@ -291,6 +291,7 @@ const tr: Translations = {
     done: "Bitti",
     delete: "Sil",
     orDivider: "veya",
+    continueWithEmail: "E-posta ile devam et",
     forgotPassword: "Şifreni mi unuttun?",
     resetTitle: "Şifreni sıfırla",
     resetCopy: "Hesabının e-postasını gir, sana bir kod gönderelim.",

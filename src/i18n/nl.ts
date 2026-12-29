@@ -291,6 +291,7 @@ const nl: Translations = {
     done: "Klaar",
     delete: "Verwijderen",
     orDivider: "of",
+    continueWithEmail: "Doorgaan met e-mail",
     forgotPassword: "Wachtwoord vergeten?",
     resetTitle: "Wachtwoord opnieuw instellen",
     resetCopy: "Vul het e-mailadres van je account in, dan sturen we je een code.",

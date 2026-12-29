@@ -23,10 +23,12 @@ import {
 import { track } from '../lib/analytics';
 import { colors, spacing } from '../theme';
 import { friendlyError } from '../lib/errors';
+import { MailIcon } from './NavIcons';
 
-// Sign in / sign up for a CalorVault account: Sign in with Apple, email and
-// password, and resetting a forgotten password with an emailed code. Used on
-// the welcome screen and in Community.
+// Sign in / sign up for a CalorVault account, used in Community. It starts with
+// two buttons, Continue with Apple and Continue with Email; the email one opens
+// the email and password form, which can also reset a forgotten password with
+// an emailed code. Without Sign in with Apple it goes straight to the form.
 export function AuthForm({
   url,
   anonKey,
@@ -50,7 +52,10 @@ export function AuthForm({
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
-  const [appleAvailable, setAppleAvailable] = useState(false);
+  // Every iPhone this app runs on has Sign in with Apple, so start by assuming
+  // it (the check below confirms it) and the two buttons show straight away.
+  const [appleAvailable, setAppleAvailable] = useState(Platform.OS === 'ios');
+  const [step, setStep] = useState<'choose' | 'email'>('choose');
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState('');
 
@@ -134,6 +139,12 @@ export function AuthForm({
     setCodeSent(false);
   }
 
+  // Back from the email form to the two buttons, as the screen first opened.
+  function switchStep(next: 'choose' | 'email') {
+    setStep(next);
+    if (next === 'choose') switchMode(initialMode);
+  }
+
   function submitButton(label: string, onPress: () => void) {
     return (
       <Pressable
@@ -172,7 +183,7 @@ export function AuthForm({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.authContainer} keyboardShouldPersistTaps="handled">
-          {header}
+          {!appleAvailable && header}
           <Text style={styles.heading}>{t.community.resetTitle}</Text>
           <Text style={styles.copy}>
             {codeSent ? `${t.community.codeSentCopy} ${email.trim()}` : t.community.resetCopy}
@@ -222,32 +233,68 @@ export function AuthForm({
     );
   }
 
+  const heading = (
+    <Text style={styles.heading}>
+      {mode === 'signUp' ? t.community.signUpTitle : t.community.signInTitle}
+    </Text>
+  );
+
+  // First step: one tap for Apple, or on to the email form.
+  if (appleAvailable && step === 'choose') {
+    return (
+      <ScrollView contentContainerStyle={styles.authContainer}>
+        {header}
+        {heading}
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+          cornerRadius={28}
+          style={styles.appleButton}
+          onPress={handleApple}
+        />
+        <Pressable
+          style={({ pressed }) => [styles.emailButton, pressed && styles.pressedDim]}
+          onPress={() => setStep('email')}
+          disabled={busy}
+          accessibilityRole="button"
+        >
+          <MailIcon size={22} color={colors.text} />
+          <Text
+            style={styles.emailButtonText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            maxFontSizeMultiplier={1.3}
+          >
+            {t.community.continueWithEmail}
+          </Text>
+        </Pressable>
+        {busy && <ActivityIndicator color={colors.accent} />}
+        <Text style={styles.terms}>{t.community.termsNotice}</Text>
+        {footer}
+      </ScrollView>
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.authContainer} keyboardShouldPersistTaps="handled">
-        {header}
-        <Text style={styles.heading}>
-          {mode === 'signUp' ? t.community.signUpTitle : t.community.signInTitle}
-        </Text>
-        {appleAvailable && (
-          <>
-            <AppleAuthentication.AppleAuthenticationButton
-              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-              cornerRadius={28}
-              style={styles.appleButton}
-              onPress={handleApple}
-            />
-            <View style={styles.orRow}>
-              <View style={styles.orLine} />
-              <Text style={styles.orText}>{t.community.orDivider}</Text>
-              <View style={styles.orLine} />
-            </View>
-          </>
+        {appleAvailable ? (
+          <Pressable
+            style={({ pressed }) => [styles.backLink, pressed && styles.pressedDim]}
+            onPress={() => switchStep('choose')}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.backLinkText}>‹ {t.common.back}</Text>
+          </Pressable>
+        ) : (
+          header
         )}
+        {heading}
         <View style={styles.card}>
           {emailInput}
           <TextInput
@@ -354,9 +401,22 @@ const styles = StyleSheet.create({
   linkButtonText: { color: colors.accent, fontWeight: '600', fontSize: 15 },
   pressedDim: { opacity: 0.6 },
   appleButton: { height: 56, width: '100%' },
-  orRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  orLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  orText: { color: colors.textMuted, fontSize: 13 },
+  // Same size and shape as the Apple button, in white.
+  emailButton: {
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: spacing.md,
+  },
+  emailButtonText: { color: colors.text, fontWeight: '600', fontSize: 18, flexShrink: 1 },
+  backLink: { alignSelf: 'flex-start' },
+  backLinkText: { color: colors.accent, fontWeight: '600', fontSize: 16 },
   forgotLink: { alignSelf: 'flex-end' },
   forgotLinkText: { color: colors.textMuted, fontWeight: '500', fontSize: 14 },
 });

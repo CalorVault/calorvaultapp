@@ -291,6 +291,7 @@ const hi: Translations = {
     done: "हो गया",
     delete: "डिलीट करें",
     orDivider: "या",
+    continueWithEmail: "ईमेल के साथ जारी रखें",
     forgotPassword: "पासवर्ड भूल गए?",
     resetTitle: "पासवर्ड रीसेट करें",
     resetCopy: "अपने अकाउंट का ईमेल डालें, हम आपको एक कोड भेजेंगे।",

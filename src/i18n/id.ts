@@ -291,6 +291,7 @@ const id: Translations = {
     done: "Selesai",
     delete: "Hapus",
     orDivider: "atau",
+    continueWithEmail: "Lanjutkan dengan Email",
     forgotPassword: "Lupa kata sandi?",
     resetTitle: "Atur ulang kata sandi",
     resetCopy: "Masukkan email akunmu dan kami akan mengirim kode.",

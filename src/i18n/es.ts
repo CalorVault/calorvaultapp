@@ -294,6 +294,7 @@ const es: Translations = {
     done: "Listo",
     delete: 'Eliminar',
     orDivider: "o",
+    continueWithEmail: "Continuar con correo electrónico",
     forgotPassword: "¿Olvidaste tu contraseña?",
     resetTitle: "Restablecer contraseña",
     resetCopy: "Introduce el correo de tu cuenta y te enviaremos un código.",
