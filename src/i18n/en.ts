@@ -105,6 +105,15 @@ const en = {
       some: "3–4 a week",
       lots: "5 or more a week",
     },
+    paceTitle: "How fast do you want to get there?",
+    paceSubtitle: "Slower is easier to stick with. You can change it any time in Settings.",
+    paces: {
+      steady: "Steady",
+      balanced: "Balanced",
+      fast: "Fast",
+    },
+    recommended: "Recommended",
+    perWeek: "{amount} a week",
     dietTitle: "Do you follow a diet?",
     dietSubtitle: "We'll use it for your meal ideas.",
     diet: {
@@ -612,6 +621,7 @@ const en = {
     weightLabel: 'Weight (kg)',
     activityLevel: 'Activity level',
     goal: 'Goal',
+    pace: 'Pace',
     updatedTitle: 'Updated',
     updatedMsg: 'Your plan has been recalculated.',
     aiSection: 'AI food recognition',

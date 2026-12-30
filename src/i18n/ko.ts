@@ -102,6 +102,15 @@ const ko: Translations = {
       some: "주 3–4회",
       lots: "주 5회 이상",
     },
+    paceTitle: "어떤 속도로 목표에 도달하고 싶으세요?",
+    paceSubtitle: "천천히 할수록 꾸준히 하기 쉬워요. 설정에서 언제든 바꿀 수 있어요.",
+    paces: {
+      steady: "천천히",
+      balanced: "균형 있게",
+      fast: "빠르게",
+    },
+    recommended: "추천",
+    perWeek: "주당 {amount}",
     dietTitle: "따로 하는 식단이 있나요?",
     dietSubtitle: "식사 추천에 반영할게요.",
     diet: {
@@ -601,6 +610,7 @@ const ko: Translations = {
     weightLabel: "몸무게 (kg)",
     activityLevel: "활동 수준",
     goal: "목표",
+    pace: "속도",
     updatedTitle: "업데이트됨",
     updatedMsg: "계획을 다시 계산했어요.",
     aiSection: "AI 음식 인식",

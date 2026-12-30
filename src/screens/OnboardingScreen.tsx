@@ -2,6 +2,7 @@ import * as StoreReview from 'expo-store-review';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Easing,
   KeyboardAvoidingView,
@@ -16,20 +17,21 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { ChevronIcon } from '../components/CommunityIcons';
-import { LogoScanFrame } from '../components/FlameLogo';
+import { LogoGlyph, LogoScanFrame } from '../components/FlameLogo';
 import { Glow } from '../components/Glow';
 import { GradientCard } from '../components/GradientCard';
 import { IconBadge } from '../components/IconBadge';
-import { BarcodeIcon, MicIcon } from '../components/NavIcons';
+import { BarcodeIcon, ChartIcon, MicIcon } from '../components/NavIcons';
+import { CarbsIcon, FatIcon, ProteinIcon } from '../components/NutritionIcons';
 import { WheelPicker } from '../components/WheelPicker';
 import { useApp } from '../context/AppContext';
 import { track } from '../lib/analytics';
-import { calculateDailyPlan } from '../lib/calorieCalc';
+import { calculateDailyPlan, PACES, weeklyChangeKg } from '../lib/calorieCalc';
 import { loadPremiumOffer } from '../lib/usePremiumOffer';
 import { applyReminderSettings } from '../lib/reminders';
 import { saveReminderSettings } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
-import { ActivityLevel, Diet, Goal, Obstacle, Sex, UserProfile, Workouts } from '../types';
+import { ActivityLevel, Diet, Goal, Obstacle, Pace, Sex, UserProfile, Workouts } from '../types';
 
 type Step =
   | 'welcome'
@@ -42,6 +44,7 @@ type Step =
   | 'goalWeight'
   | 'daily'
   | 'workouts'
+  | 'pace'
   | 'diet'
   | 'obstacles'
   | 'source'
@@ -62,6 +65,7 @@ const ALL_STEPS: Step[] = [
   'goalWeight',
   'daily',
   'workouts',
+  'pace',
   'diet',
   'obstacles',
   'source',
@@ -114,7 +118,6 @@ const KGS = Array.from({ length: 250 - KG_MIN + 1 }, (_, i) => `${KG_MIN + i} kg
 const LB_MIN = 77;
 const LBS = Array.from({ length: 550 - LB_MIN + 1 }, (_, i) => `${LB_MIN + i} lb`);
 const LB_PER_KG = 2.20462;
-const KCAL_PER_KG = 7700;
 const BUILD_MS = 3200;
 const REMINDER_TIME = '12:00';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -161,13 +164,15 @@ export function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
   const [goalWeightInput, setGoalWeightInput] = useState<number | null>(null);
   const [daily, setDaily] = useState<Daily | null>(null);
   const [workouts, setWorkouts] = useState<Workouts | null>(null);
+  const [pace, setPace] = useState<Pace>('balanced');
   const [diet, setDiet] = useState<Diet | null>(null);
   const [obstacles, setObstacles] = useState<Obstacle[]>([]);
   const [source, setSource] = useState<Source | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const steps = useMemo(
-    () => ALL_STEPS.filter((s) => s !== 'goalWeight' || goal !== 'maintain'),
+    // Keeping the same weight needs no goal weight or pace.
+    () => ALL_STEPS.filter((s) => (s !== 'goalWeight' && s !== 'pace') || goal !== 'maintain'),
     [goal]
   );
   const step = steps[Math.min(stepIndex, steps.length - 1)];
@@ -195,13 +200,24 @@ export function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
 
   const plan = useMemo(() => {
     if (!sex || !goal || !activityLevel) return null;
-    return calculateDailyPlan(sex, weightKg, heightCm, age, activityLevel, goal);
+    return calculateDailyPlan(sex, weightKg, heightCm, age, activityLevel, goal, pace);
+  }, [sex, goal, activityLevel, weightKg, heightCm, age, pace]);
+
+  // Kilograms a week for each pace, worked out from the real plan, so it
+  // stays honest when the lowest safe calories slow a pace down.
+  const paceRates = useMemo(() => {
+    const rates: Record<Pace, number> = { steady: 0, balanced: 0, fast: 0 };
+    if (!sex || !goal || !activityLevel) return rates;
+    for (const option of PACES) {
+      rates[option] = weeklyChangeKg(calculateDailyPlan(sex, weightKg, heightCm, age, activityLevel, goal, option));
+    }
+    return rates;
   }, [sex, goal, activityLevel, weightKg, heightCm, age]);
 
   // When the goal weight could be reached at the plan's calorie target.
   const goalDay = useMemo(() => {
     if (!plan || !goal || goal === 'maintain') return null;
-    const weeklyKg = ((plan.calorieTarget - plan.tdee) * 7) / KCAL_PER_KG;
+    const weeklyKg = weeklyChangeKg(plan);
     const diffKg = goalWeightKg - weightKg;
     if (Math.abs(weeklyKg) < 0.05 || diffKg === 0 || Math.sign(diffKg) !== Math.sign(weeklyKg)) return null;
     const weeks = diffKg / weeklyKg;
@@ -211,6 +227,15 @@ export function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
 
   function formatWeight(kg: number) {
     return imperial ? `${Math.round(kg * LB_PER_KG)} lb` : `${Math.round(kg)} kg`;
+  }
+
+  // "0.5 kg a week": kilograms to the nearest 0.05, pounds to one decimal.
+  function formatRate(kgPerWeek: number) {
+    const kg = Math.abs(kgPerWeek);
+    const amount = imperial
+      ? `${(Math.round(kg * LB_PER_KG * 10) / 10).toLocaleString(language)} lb`
+      : `${(Math.round(kg * 20) / 20).toLocaleString(language)} kg`;
+    return fill(f.perWeek, { amount });
   }
 
   const canProceed = (() => {
@@ -238,6 +263,7 @@ export function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
 
   function next() {
     if (step === 'source' && source) track('onboarding_source', { source });
+    if (step === 'pace') track('onboarding_pace', { pace });
     setStepIndex((i) => Math.min(i + 1, steps.length - 1));
   }
 
@@ -276,6 +302,7 @@ export function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
       workouts,
       diet: diet ?? undefined,
       obstacles,
+      pace: goal === 'maintain' ? undefined : pace,
     };
     onComplete?.();
     await completeOnboarding(profile);
@@ -294,6 +321,9 @@ export function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
     }, 700);
     return () => clearTimeout(timer);
   }, [step]);
+
+  // The struggles they picked come first, then other ways CalorVault helps, three in all.
+  const helpLines = [...obstacles, ...OBSTACLES.filter((o) => !obstacles.includes(o))].slice(0, 3);
 
   if (step === 'welcome') {
     return (
@@ -510,6 +540,43 @@ export function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
             </>
           )}
 
+          {step === 'pace' && plan && (
+            <>
+              <Title text={f.paceTitle} subtitle={f.paceSubtitle} />
+              {PACES.map((option, i) => (
+                <Option
+                  key={option}
+                  icon={<PaceDial level={i} />}
+                  label={f.paces[option]}
+                  badge={option === 'balanced' ? f.recommended : undefined}
+                  hint={formatRate(paceRates[option])}
+                  selected={pace === option}
+                  onPress={() => setPace(option)}
+                />
+              ))}
+              <View style={styles.paceCard}>
+                {goalDay && goalDate ? (
+                  <View style={styles.paceRow}>
+                    <View style={styles.paceIcon}>
+                      <FlagIcon />
+                    </View>
+                    <Text style={styles.paceText}>
+                      {fill(f.goalDate, { weight: formatWeight(goalWeightKg), date: goalDate })}
+                    </Text>
+                  </View>
+                ) : null}
+                <View style={[styles.paceRow, goalDay && goalDate ? styles.buildRowLine : null]}>
+                  <View style={styles.paceIcon}>
+                    <LogoGlyph size={15} />
+                  </View>
+                  <Text style={styles.paceText}>
+                    {plan.calorieTarget.toLocaleString(language)} {f.kcalPerDay}
+                  </Text>
+                </View>
+              </View>
+            </>
+          )}
+
           {step === 'diet' && (
             <>
               <Title text={f.dietTitle} subtitle={f.dietSubtitle} />
@@ -612,16 +679,15 @@ export function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
           {step === 'plan' && plan && (
             <>
               <Title text={name.trim() ? fill(f.planTitle, { name: name.trim() }) : f.planTitleNoName} />
-              <GradientCard style={styles.planHero}>
-                <Text style={styles.planCalories}>{plan.calorieTarget.toLocaleString(language)}</Text>
-                <Text style={styles.planCaloriesLabel}>{f.kcalPerDay}</Text>
-                <View style={styles.planDivider} />
-                <View style={styles.macroRow}>
-                  <Macro color={colors.protein} label={t.onboarding.protein} grams={plan.proteinG} />
-                  <Macro color={colors.carbs} label={t.onboarding.carbs} grams={plan.carbsG} />
-                  <Macro color={colors.fat} label={t.onboarding.fat} grams={plan.fatG} />
-                </View>
-              </GradientCard>
+              <PlanSummary
+                calories={plan.calorieTarget.toLocaleString(language)}
+                caloriesLabel={f.kcalPerDay}
+                macros={[
+                  { label: t.onboarding.protein, grams: plan.proteinG, color: colors.protein, Icon: ProteinIcon },
+                  { label: t.onboarding.carbs, grams: plan.carbsG, color: colors.carbs, Icon: CarbsIcon },
+                  { label: t.onboarding.fat, grams: plan.fatG, color: colors.fat, Icon: FatIcon },
+                ]}
+              />
               {goalDay && goalDate && (
                 <View style={styles.card}>
                   <Text style={styles.goalDate}>
@@ -637,17 +703,15 @@ export function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
                   <Text style={styles.muted}>{f.goalDateNote}</Text>
                 </View>
               )}
-              {obstacles.length > 0 && (
-                <View style={styles.card}>
-                  <Text style={styles.cardTitle}>{f.helpsTitle}</Text>
-                  {obstacles.slice(0, 3).map((o) => (
-                    <View key={o} style={styles.helpRow}>
-                      <Tick />
-                      <Text style={styles.helpText}>{f.helps[o]}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>{f.helpsTitle}</Text>
+                {helpLines.map((o) => (
+                  <View key={o} style={styles.helpRow}>
+                    <Tick />
+                    <Text style={styles.helpText}>{f.helps[o]}</Text>
+                  </View>
+                ))}
+              </View>
               <Text style={[styles.muted, styles.textCenter]}>{f.changeLater}</Text>
             </>
           )}
@@ -694,6 +758,8 @@ function Title({ text, subtitle }: { text: string; subtitle?: string }) {
 function Option({
   label,
   hint,
+  badge,
+  icon,
   selected,
   multi,
   compact,
@@ -701,6 +767,8 @@ function Option({
 }: {
   label: string;
   hint?: string;
+  badge?: string;
+  icon?: React.ReactNode;
   selected: boolean;
   multi?: boolean;
   compact?: boolean;
@@ -718,14 +786,66 @@ function Option({
       accessibilityRole={multi ? 'checkbox' : 'radio'}
       accessibilityState={multi ? { checked: selected } : { selected }}
     >
+      {icon ? <View style={[styles.optionIcon, selected && styles.optionIconSelected]}>{icon}</View> : null}
       <View style={styles.flex}>
-        <Text style={styles.optionLabel}>{label}</Text>
+        {badge ? (
+          <View style={styles.optionLabelRow}>
+            <Text style={[styles.optionLabel, styles.shrink]}>{label}</Text>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{badge}</Text>
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.optionLabel}>{label}</Text>
+        )}
         {hint ? <Text style={styles.optionHint}>{hint}</Text> : null}
       </View>
       <View style={[multi ? styles.checkbox : styles.radio, selected && styles.markSelected]}>
         {selected && <Tick color={colors.white} size={13} />}
       </View>
     </Pressable>
+  );
+}
+
+// A little speed dial: the needle sits further round for a faster pace.
+function PaceDial({ level }: { level: number }) {
+  const cx = 14;
+  const cy = 17;
+  const r = 10;
+  const angle = Math.PI * (1 - (level + 0.5) / PACES.length);
+  const at = (distance: number) =>
+    `${(cx + distance * Math.cos(angle)).toFixed(2)} ${(cy - distance * Math.sin(angle)).toFixed(2)}`;
+  return (
+    <Svg width={32} height={25} viewBox="0 0 28 22">
+      <Path
+        d={`M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+        stroke="#D8D8DE"
+        strokeWidth={3.2}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <Path
+        d={`M${cx - r} ${cy} A${r} ${r} 0 0 1 ${at(r)}`}
+        stroke={colors.accent}
+        strokeWidth={3.2}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <Path d={`M${cx} ${cy} L${at(r - 4.5)}`} stroke={colors.ink} strokeWidth={2} strokeLinecap="round" />
+      <Circle cx={cx} cy={cy} r={2.3} fill={colors.ink} />
+    </Svg>
+  );
+}
+
+function FlagIcon() {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+      <Path d="M5.5 21V4" stroke={colors.accent} strokeWidth={2.2} strokeLinecap="round" />
+      <Path
+        d="M5.5 4.5c2.4-1.4 4.8-1.4 7.2 0s4.8 1.4 7.3 0v9c-2.5 1.4-4.9 1.4-7.3 0s-4.8-1.4-7.2 0z"
+        fill={colors.accent}
+      />
+    </Svg>
   );
 }
 
@@ -769,18 +889,6 @@ function Feature({ icon, title, text }: { icon: React.ReactNode; title: string; 
         <Text style={styles.featureTitle}>{title}</Text>
         <Text style={styles.featureText}>{text}</Text>
       </View>
-    </View>
-  );
-}
-
-function Macro({ color, label, grams }: { color: string; label: string; grams: number }) {
-  return (
-    <View style={styles.macro}>
-      <View style={styles.macroLabelRow}>
-        <View style={[styles.macroDot, { backgroundColor: color }]} />
-        <Text style={styles.macroLabel}>{label}</Text>
-      </View>
-      <Text style={styles.macroGrams}>{grams} g</Text>
     </View>
   );
 }
@@ -870,9 +978,12 @@ function Stars() {
   );
 }
 
-// A short "working on it" moment while the plan is put together.
+// A short "working on it" moment while the plan is put together: the ring
+// fills with a soft orange light pulsing behind it, and the steps below tick
+// off one by one, each with its own small picture.
 function Building({ title, steps, onDone }: { title: string; steps: string[]; onDone: () => void }) {
   const progress = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0.5)).current;
   const [percent, setPercent] = useState(0);
 
   useEffect(() => {
@@ -883,21 +994,37 @@ function Building({ title, steps, onDone }: { title: string; steps: string[]; on
       easing: Easing.inOut(Easing.quad),
       useNativeDriver: false,
     });
+    const glow = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.5, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ])
+    );
     let timer: ReturnType<typeof setTimeout> | undefined;
+    glow.start();
     animation.start(({ finished }) => {
       if (finished) timer = setTimeout(onDone, 400);
     });
     return () => {
       progress.removeListener(id);
       animation.stop();
+      glow.stop();
       if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const doneAt = (i: number) => ((i + 1) / steps.length) * 100 - 1;
+  const current = steps.findIndex((_, i) => percent < doneAt(i));
+
   return (
     <View style={styles.center}>
       <View style={styles.ring}>
+        <Animated.View pointerEvents="none" style={[styles.ringGlow, { opacity: pulse }]}>
+          <Glow size={RING_SIZE} strength={0.32}>
+            <View />
+          </Glow>
+        </Animated.View>
         <Svg width={RING_SIZE} height={RING_SIZE}>
           <Circle
             cx={RING_SIZE / 2}
@@ -929,19 +1056,152 @@ function Building({ title, steps, onDone }: { title: string; steps: string[]; on
         </View>
       </View>
       <Text style={[styles.title, styles.textCenter]}>{title}</Text>
-      <View style={styles.buildList}>
+      <View style={styles.buildCard}>
         {steps.map((s, i) => {
-          const done = percent >= ((i + 1) / steps.length) * 100 - 1;
+          const done = percent >= doneAt(i);
+          const active = i === current;
           return (
-            <View key={s} style={styles.buildRow}>
-              <View style={[styles.buildCheck, done && styles.buildCheckDone]}>
-                {done && <Tick color={colors.white} size={13} />}
+            <View key={s} style={[styles.buildRow, i > 0 && styles.buildRowLine]}>
+              <View style={[styles.buildIcon, !done && !active && styles.buildIconPending]}>
+                <BuildStepIcon index={i} />
               </View>
-              <Text style={[styles.buildText, !done && styles.buildTextPending]}>{s}</Text>
+              <Text style={[styles.buildText, !done && !active && styles.buildTextPending]}>{s}</Text>
+              {done ? (
+                <View style={[styles.buildCheck, styles.buildCheckDone]}>
+                  <Tick color={colors.white} size={13} />
+                </View>
+              ) : active ? (
+                <ActivityIndicator size="small" color={colors.accent} style={styles.buildSpinner} />
+              ) : (
+                <View style={styles.buildCheck} />
+              )}
             </View>
           );
         })}
       </View>
+    </View>
+  );
+}
+
+// A small picture for each step: the CalorVault flame for the calories, the
+// three macro colours for the macros, and rising bars for the timeline.
+function BuildStepIcon({ index }: { index: number }) {
+  if (index === 0) return <LogoGlyph size={15} />;
+  if (index === 1) {
+    return (
+      <Svg width={20} height={20} viewBox="0 0 20 20">
+        <Circle cx={10} cy={5.5} r={4} fill={colors.protein} />
+        <Circle cx={5} cy={14} r={4} fill={colors.carbs} />
+        <Circle cx={15} cy={14} r={4} fill={colors.fat} />
+      </Svg>
+    );
+  }
+  return <ChartIcon size={18} color={colors.accent} />;
+}
+
+// The plan the way the Home screen shows it: calories with the orange ring,
+// then protein, carbs and fat in their circles. The rings fill all the way
+// round as the screen opens.
+function PlanSummary({
+  calories,
+  caloriesLabel,
+  macros,
+}: {
+  calories: string;
+  caloriesLabel: string;
+  macros: { label: string; grams: number; color: string; Icon: React.ComponentType<{ size?: number; color: string }> }[];
+}) {
+  const fill = useRef(new Animated.Value(0)).current;
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const id = fill.addListener(({ value }) => setProgress(value));
+    const animation = Animated.timing(fill, {
+      toValue: 1,
+      duration: 900,
+      delay: 200,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => {
+      fill.removeListener(id);
+      animation.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <>
+      <View style={styles.planCard}>
+        <View style={styles.planCardText}>
+          <Text style={styles.planCalories} numberOfLines={1} adjustsFontSizeToFit>
+            {calories}
+          </Text>
+          <Text style={styles.planCaloriesLabel}>{caloriesLabel}</Text>
+        </View>
+        <PlanRing size={96} stroke={10} color={colors.accent} progress={progress}>
+          <LogoGlyph size={20} />
+        </PlanRing>
+      </View>
+      <View style={styles.planMacroRow}>
+        {macros.map(({ label, grams, color, Icon }) => (
+          <View key={label} style={styles.planMacro}>
+            <PlanRing size={60} stroke={6} color={color} progress={progress}>
+              <Icon size={24} color={color} />
+            </PlanRing>
+            <Text style={styles.planMacroGrams}>
+              {grams}
+              <Text style={styles.planMacroUnit}> g</Text>
+            </Text>
+            <Text style={styles.planMacroLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {label}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+}
+
+function PlanRing({
+  size,
+  stroke,
+  color,
+  progress,
+  children,
+}: {
+  size: number;
+  stroke: number;
+  color: string;
+  progress: number;
+  children: React.ReactNode;
+}) {
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const middle = size / 2;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
+        <Circle cx={middle} cy={middle} r={r} stroke={colors.surface} strokeWidth={stroke} fill="none" />
+        {progress > 0 && (
+          <Circle
+            cx={middle}
+            cy={middle}
+            r={r}
+            stroke={color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - progress)}
+            fill="none"
+            rotation={-90}
+            originX={middle}
+            originY={middle}
+          />
+        )}
+      </Svg>
+      <View style={styles.ringCenter}>{children}</View>
     </View>
   );
 }
@@ -1017,6 +1277,41 @@ const styles = StyleSheet.create({
   optionSelected: { backgroundColor: colors.surface, borderColor: colors.ink },
   optionLabel: { color: colors.text, fontSize: 17, fontWeight: '600', letterSpacing: -0.2 },
   optionHint: { color: colors.textMuted, fontSize: 14, lineHeight: 19, marginTop: 2 },
+  optionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionIconSelected: { backgroundColor: TILE },
+  optionLabelRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, rowGap: 4 },
+  shrink: { flexShrink: 1 },
+  badge: {
+    backgroundColor: colors.accentMuted,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  badgeText: { color: colors.accentDark, fontSize: 12, fontWeight: '700' },
+  paceCard: {
+    backgroundColor: '#FFF4ED',
+    borderRadius: 22,
+    borderCurve: 'continuous',
+    paddingHorizontal: 16,
+    marginTop: spacing.sm,
+  },
+  paceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
+  paceIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paceText: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 21, fontWeight: '600' },
   radio: {
     width: 24,
     height: 24,
@@ -1129,8 +1424,26 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
-  buildList: { alignSelf: 'stretch', gap: 14, marginTop: spacing.lg, paddingHorizontal: spacing.sm },
-  buildRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  ringGlow: { position: 'absolute', top: 0, left: 0 },
+  buildCard: {
+    alignSelf: 'stretch',
+    backgroundColor: TILE,
+    borderRadius: 22,
+    borderCurve: 'continuous',
+    paddingHorizontal: 16,
+    marginTop: spacing.md,
+  },
+  buildRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
+  buildRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D8D8DE' },
+  buildIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buildIconPending: { opacity: 0.4 },
   buildCheck: {
     width: 24,
     height: 24,
@@ -1141,32 +1454,48 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buildCheckDone: { backgroundColor: colors.accent, borderColor: colors.accent },
-  buildText: { fontSize: 16, fontWeight: '500', color: colors.text },
+  buildSpinner: { width: 24, height: 24 },
+  buildText: { flex: 1, fontSize: 16, fontWeight: '500', color: colors.text },
   buildTextPending: { color: '#AEAEB2' },
 
-  planHero: { borderRadius: 24, borderCurve: 'continuous', padding: 22 },
+  planCard: {
+    backgroundColor: TILE,
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    padding: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  planCardText: { flex: 1 },
   planCalories: {
-    color: colors.white,
-    fontSize: 60,
-    lineHeight: 66,
+    color: colors.text,
+    fontSize: 52,
+    lineHeight: 58,
     fontWeight: '700',
-    letterSpacing: -1.5,
+    letterSpacing: -1.2,
     fontVariant: ['tabular-nums'],
   },
-  planCaloriesLabel: { color: '#A1A1A6', fontSize: 15, fontWeight: '500' },
-  planDivider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.18)', marginVertical: 18 },
-  macroRow: { flexDirection: 'row' },
-  macro: { flex: 1, gap: 6 },
-  macroLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  macroDot: { width: 8, height: 8, borderRadius: 4 },
-  macroLabel: { color: '#A1A1A6', fontSize: 13, fontWeight: '500' },
-  macroGrams: {
-    color: colors.white,
+  planCaloriesLabel: { color: colors.textMuted, fontSize: 15, fontWeight: '500' },
+  planMacroRow: { flexDirection: 'row', gap: spacing.sm },
+  planMacro: {
+    flex: 1,
+    backgroundColor: TILE,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    paddingVertical: 16,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+  },
+  planMacroGrams: {
+    color: colors.text,
     fontSize: 22,
     fontWeight: '700',
-    letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
+    marginTop: 10,
   },
+  planMacroUnit: { fontSize: 15, fontWeight: '600', color: colors.textMuted },
+  planMacroLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '500', marginTop: 2 },
   goalDate: { fontSize: 17, lineHeight: 23, fontWeight: '600', color: colors.text },
   curve: { height: CURVE_HEIGHT },
   curveTag: {

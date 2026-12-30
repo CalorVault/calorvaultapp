@@ -102,6 +102,15 @@ const ru: Translations = {
       some: "3–4 в неделю",
       lots: "5 и больше в неделю",
     },
+    paceTitle: "Как быстро вы хотите достичь цели?",
+    paceSubtitle: "Медленный темп легче выдержать. Его можно изменить в любой момент в Настройках.",
+    paces: {
+      steady: "Плавный",
+      balanced: "Сбалансированный",
+      fast: "Быстрый",
+    },
+    recommended: "Рекомендуем",
+    perWeek: "{amount} в неделю",
     dietTitle: "Вы придерживаетесь диеты?",
     dietSubtitle: "Учтём это в идеях блюд.",
     diet: {
@@ -601,6 +610,7 @@ const ru: Translations = {
     weightLabel: "Вес (кг)",
     activityLevel: "Уровень активности",
     goal: "Цель",
+    pace: "Темп",
     updatedTitle: "Обновлено",
     updatedMsg: "Ваш план пересчитан.",
     aiSection: "Распознавание еды с ИИ",

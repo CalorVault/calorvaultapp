@@ -102,6 +102,15 @@ const hi: Translations = {
       some: "हफ़्ते में 3–4",
       lots: "हफ़्ते में 5 या ज़्यादा",
     },
+    paceTitle: "आप कितनी जल्दी अपने लक्ष्य तक पहुँचना चाहते हैं?",
+    paceSubtitle: "धीमी रफ़्तार पर टिके रहना आसान होता है। आप इसे कभी भी सेटिंग्स में बदल सकते हैं।",
+    paces: {
+      steady: "धीरे-धीरे",
+      balanced: "संतुलित",
+      fast: "तेज़",
+    },
+    recommended: "सुझाया गया",
+    perWeek: "हर हफ़्ते {amount}",
     dietTitle: "क्या आप कोई डाइट फ़ॉलो करते हैं?",
     dietSubtitle: "हम इसे आपके मील आइडिया के लिए इस्तेमाल करेंगे।",
     diet: {
@@ -601,6 +610,7 @@ const hi: Translations = {
     weightLabel: "वज़न (किग्रा)",
     activityLevel: "सक्रियता का स्तर",
     goal: "लक्ष्य",
+    pace: "रफ़्तार",
     updatedTitle: "अपडेट हो गया",
     updatedMsg: "आपका प्लान फिर से गिना गया है।",
     aiSection: "AI फ़ूड पहचान",

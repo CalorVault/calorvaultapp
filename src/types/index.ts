@@ -9,6 +9,9 @@ export type ActivityLevel =
 
 export type Goal = 'lose' | 'maintain' | 'gain' | 'build_muscle';
 
+/** How fast to lose or gain weight (no effect when maintaining). */
+export type Pace = 'steady' | 'balanced' | 'fast';
+
 export type Diet = 'classic' | 'vegetarian' | 'vegan' | 'pescatarian';
 
 export type Obstacle = 'cravings' | 'time' | 'whatToEat' | 'consistency' | 'eatingOut';
@@ -31,6 +34,8 @@ export interface UserProfile {
   workouts?: Workouts;
   diet?: Diet;
   obstacles?: Obstacle[];
+  /** Added Dec 2026; profiles without it use 'balanced'. */
+  pace?: Pace;
 }
 
 export interface DailyPlan {

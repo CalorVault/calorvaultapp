@@ -103,6 +103,15 @@ const de: Translations = {
       some: "3–4-mal pro Woche",
       lots: "5-mal oder öfter",
     },
+    paceTitle: "Wie schnell möchtest du dein Ziel erreichen?",
+    paceSubtitle: "Langsamer hält man leichter durch. Du kannst es jederzeit in den Einstellungen ändern.",
+    paces: {
+      steady: "Sanft",
+      balanced: "Ausgewogen",
+      fast: "Schnell",
+    },
+    recommended: "Empfohlen",
+    perWeek: "{amount} pro Woche",
     dietTitle: "Ernährst du dich auf eine bestimmte Art?",
     dietSubtitle: "Wir nutzen das für deine Essensideen.",
     diet: {
@@ -607,6 +616,7 @@ const de: Translations = {
     weightLabel: 'Gewicht (kg)',
     activityLevel: 'Aktivitätslevel',
     goal: 'Ziel',
+    pace: 'Tempo',
     updatedTitle: 'Aktualisiert',
     updatedMsg: 'Dein Plan wurde neu berechnet.',
     aiSection: 'KI-Lebensmittelerkennung',

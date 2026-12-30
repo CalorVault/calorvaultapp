@@ -103,6 +103,15 @@ const ro: Translations = {
       some: "3–4 pe săptămână",
       lots: "5 sau mai multe pe săptămână",
     },
+    paceTitle: "Cât de repede vrei să-ți atingi obiectivul?",
+    paceSubtitle: "Mai încet e mai ușor de menținut. Îl poți schimba oricând din Setări.",
+    paces: {
+      steady: "Treptat",
+      balanced: "Echilibrat",
+      fast: "Rapid",
+    },
+    recommended: "Recomandat",
+    perWeek: "{amount} pe săptămână",
     dietTitle: "Urmezi o dietă?",
     dietSubtitle: "O folosim pentru ideile tale de mese.",
     diet: {
@@ -607,6 +616,7 @@ const ro: Translations = {
     weightLabel: 'Greutate (kg)',
     activityLevel: 'Nivel de activitate',
     goal: 'Obiectiv',
+    pace: 'Ritm',
     updatedTitle: 'Actualizat',
     updatedMsg: 'Planul tău a fost recalculat.',
     aiSection: 'Recunoaștere AI a alimentelor',

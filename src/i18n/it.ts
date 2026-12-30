@@ -103,6 +103,15 @@ const it: Translations = {
       some: "3–4 a settimana",
       lots: "5 o più a settimana",
     },
+    paceTitle: "Con che ritmo vuoi raggiungere il tuo obiettivo?",
+    paceSubtitle: "Più piano è più facile da mantenere. Puoi cambiarlo quando vuoi nelle Impostazioni.",
+    paces: {
+      steady: "Graduale",
+      balanced: "Equilibrato",
+      fast: "Veloce",
+    },
+    recommended: "Consigliato",
+    perWeek: "{amount} a settimana",
     dietTitle: "Segui una dieta?",
     dietSubtitle: "La useremo per le tue idee pasto.",
     diet: {
@@ -607,6 +616,7 @@ const it: Translations = {
     weightLabel: 'Peso (kg)',
     activityLevel: 'Livello di attività',
     goal: 'Obiettivo',
+    pace: 'Ritmo',
     updatedTitle: 'Aggiornato',
     updatedMsg: 'Il tuo piano è stato ricalcolato.',
     aiSection: 'Riconoscimento del cibo con IA',

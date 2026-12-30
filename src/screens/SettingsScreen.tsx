@@ -31,11 +31,12 @@ import { exportBackup } from '../lib/dataExport';
 import { openFeedbackBoard } from '../lib/feedback';
 import { formatPrice } from '../lib/pricing';
 import { openManageSubscriptions } from '../lib/purchases';
+import { calculateDailyPlan, PACES, weeklyChangeKg } from '../lib/calorieCalc';
 import { applyReminderSettings } from '../lib/reminders';
 import { RootStackParamList } from '../navigation/types';
 import { clearAllData, getReminderSettings, saveReminderSettings } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
-import { ActivityLevel, Goal, ReminderSettings } from '../types';
+import { ActivityLevel, Goal, Pace, ReminderSettings } from '../types';
 import { friendlyError } from '../lib/errors';
 
 const REMINDER_TIME_PRESETS = ['08:00', '12:00', '18:00', '20:00'];
@@ -166,6 +167,19 @@ export function SettingsScreen() {
   function chooseGoal() {
     const goals: Goal[] = ['lose', 'maintain', 'gain', 'build_muscle'];
     choose(t.settings.goal, goals, GOAL_LABELS, p.goal, (goal) => updateProfile({ ...p, goal }));
+  }
+
+  // Each pace with what it means for this person, e.g. "Balanced · 0.5 kg a week".
+  function choosePace() {
+    const choices = {} as Record<Pace, string>;
+    for (const pace of PACES) {
+      const kg = Math.abs(
+        weeklyChangeKg(calculateDailyPlan(p.sex, p.weightKg, p.heightCm, p.age, p.activityLevel, p.goal, pace))
+      );
+      const amount = `${(Math.round(kg * 20) / 20).toLocaleString(language)} kg`;
+      choices[pace] = `${t.onboardingFlow.paces[pace]} · ${t.onboardingFlow.perWeek.replace('{amount}', amount)}`;
+    }
+    choose(t.settings.pace, PACES, choices, p.pace ?? 'balanced', (pace) => updateProfile({ ...p, pace }));
   }
 
   function chooseActivity() {
@@ -340,6 +354,13 @@ export function SettingsScreen() {
           />
           <NavRow label={t.settings.activityLevel} value={ACTIVITY_LABELS[profile.activityLevel]} onPress={chooseActivity} />
           <NavRow label={t.settings.goal} value={GOAL_LABELS[profile.goal]} onPress={chooseGoal} />
+          {profile.goal !== 'maintain' && (
+            <NavRow
+              label={t.settings.pace}
+              value={t.onboardingFlow.paces[profile.pace ?? 'balanced']}
+              onPress={choosePace}
+            />
+          )}
         </Section>
 
         <Section title={t.settings.hydrationSection}>

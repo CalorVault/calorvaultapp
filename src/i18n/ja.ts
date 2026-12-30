@@ -102,6 +102,15 @@ const ja: Translations = {
       some: "週3〜4回",
       lots: "週5回以上",
     },
+    paceTitle: "どのくらいのペースで目標を目指しますか？",
+    paceSubtitle: "ゆっくりのほうが続けやすくなります。設定からいつでも変更できます。",
+    paces: {
+      steady: "ゆっくり",
+      balanced: "バランス",
+      fast: "速め",
+    },
+    recommended: "おすすめ",
+    perWeek: "週{amount}",
     dietTitle: "食事スタイルはありますか？",
     dietSubtitle: "食事のアイデアに反映します。",
     diet: {
@@ -601,6 +610,7 @@ const ja: Translations = {
     weightLabel: "体重（kg）",
     activityLevel: "活動レベル",
     goal: "目標",
+    pace: "ペース",
     updatedTitle: "更新しました",
     updatedMsg: "プランを再計算しました。",
     aiSection: "AI食事認識",

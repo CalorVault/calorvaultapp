@@ -6,6 +6,7 @@ import {
   BUILT_IN_SUPABASE_URL,
   hasBuiltInBackend,
 } from '../lib/config';
+import { rememberPace } from '../lib/calorieCalc';
 import { deviceLanguage } from '../lib/deviceLanguage';
 import {
   DailyPlan,
@@ -89,10 +90,14 @@ async function safeSetItem(key: string, value: string): Promise<void> {
 
 export async function getProfile(): Promise<UserProfile | null> {
   const raw = await safeGetItem(KEYS.profile);
-  return raw ? (JSON.parse(raw) as UserProfile) : null;
+  const profile = raw ? (JSON.parse(raw) as UserProfile) : null;
+  rememberPace(profile?.pace);
+  return profile;
 }
 
 export async function saveProfile(profile: UserProfile): Promise<void> {
+  // Before the plan is recalculated from this profile.
+  rememberPace(profile.pace);
   await safeSetItem(KEYS.profile, JSON.stringify(profile));
 }
 

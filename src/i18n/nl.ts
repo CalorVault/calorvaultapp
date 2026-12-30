@@ -102,6 +102,15 @@ const nl: Translations = {
       some: "3–4 keer per week",
       lots: "5 keer of vaker",
     },
+    paceTitle: "Hoe snel wil je je doel bereiken?",
+    paceSubtitle: "Langzamer is makkelijker vol te houden. Je kunt het altijd aanpassen in Instellingen.",
+    paces: {
+      steady: "Rustig",
+      balanced: "Gebalanceerd",
+      fast: "Snel",
+    },
+    recommended: "Aanbevolen",
+    perWeek: "{amount} per week",
     dietTitle: "Volg je een bepaald dieet?",
     dietSubtitle: "We gebruiken het voor je maaltijdideeën.",
     diet: {
@@ -601,6 +610,7 @@ const nl: Translations = {
     weightLabel: "Gewicht (kg)",
     activityLevel: "Activiteitsniveau",
     goal: "Doel",
+    pace: "Tempo",
     updatedTitle: "Bijgewerkt",
     updatedMsg: "Je plan is opnieuw berekend.",
     aiSection: "AI-voedselherkenning",

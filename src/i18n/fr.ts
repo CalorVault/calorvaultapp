@@ -103,6 +103,15 @@ const fr: Translations = {
       some: "3–4 par semaine",
       lots: "5 ou plus par semaine",
     },
+    paceTitle: "À quel rythme veux-tu atteindre ton objectif ?",
+    paceSubtitle: "Plus doucement, c’est plus facile à tenir. Tu peux le modifier à tout moment dans Réglages.",
+    paces: {
+      steady: "En douceur",
+      balanced: "Équilibré",
+      fast: "Rapide",
+    },
+    recommended: "Recommandé",
+    perWeek: "{amount} par semaine",
     dietTitle: "Suis-tu un régime alimentaire ?",
     dietSubtitle: "On s’en sert pour tes idées de repas.",
     diet: {
@@ -607,6 +616,7 @@ const fr: Translations = {
     weightLabel: 'Poids (kg)',
     activityLevel: 'Niveau d’activité',
     goal: 'Objectif',
+    pace: 'Rythme',
     updatedTitle: 'Mis à jour',
     updatedMsg: 'Ton plan a été recalculé.',
     aiSection: 'Reconnaissance alimentaire par IA',

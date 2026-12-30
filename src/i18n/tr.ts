@@ -102,6 +102,15 @@ const tr: Translations = {
       some: "Haftada 3–4",
       lots: "Haftada 5 veya daha fazla",
     },
+    paceTitle: "Hedefine ne kadar hızlı ulaşmak istiyorsun?",
+    paceSubtitle: "Yavaş gitmek, devam etmeyi kolaylaştırır. İstediğin zaman Ayarlar’dan değiştirebilirsin.",
+    paces: {
+      steady: "Sakin",
+      balanced: "Dengeli",
+      fast: "Hızlı",
+    },
+    recommended: "Önerilen",
+    perWeek: "Haftada {amount}",
     dietTitle: "Belirli bir beslenme şeklin var mı?",
     dietSubtitle: "Yemek önerilerinde bunu kullanacağız.",
     diet: {
@@ -601,6 +610,7 @@ const tr: Translations = {
     weightLabel: "Kilo (kg)",
     activityLevel: "Aktivite seviyesi",
     goal: "Hedef",
+    pace: "Tempo",
     updatedTitle: "Güncellendi",
     updatedMsg: "Planın yeniden hesaplandı.",
     aiSection: "Yapay zekâ yemek tanıma",

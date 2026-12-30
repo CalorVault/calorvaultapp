@@ -102,6 +102,15 @@ const uk: Translations = {
       some: "3–4 на тиждень",
       lots: "5 і більше на тиждень",
     },
+    paceTitle: "Як швидко ви хочете досягти мети?",
+    paceSubtitle: "Повільний темп легше витримати. Його можна змінити будь-коли в Налаштуваннях.",
+    paces: {
+      steady: "Плавний",
+      balanced: "Збалансований",
+      fast: "Швидкий",
+    },
+    recommended: "Рекомендуємо",
+    perWeek: "{amount} на тиждень",
     dietTitle: "Ви дотримуєтеся дієти?",
     dietSubtitle: "Врахуємо це в ідеях страв.",
     diet: {
@@ -601,6 +610,7 @@ const uk: Translations = {
     weightLabel: "Вага (кг)",
     activityLevel: "Рівень активності",
     goal: "Мета",
+    pace: "Темп",
     updatedTitle: "Оновлено",
     updatedMsg: "Ваш план перераховано.",
     aiSection: "Розпізнавання їжі з ШІ",

@@ -102,6 +102,15 @@ const id: Translations = {
       some: "3–4 kali seminggu",
       lots: "5 kali atau lebih seminggu",
     },
+    paceTitle: "Seberapa cepat kamu ingin mencapai targetmu?",
+    paceSubtitle: "Lebih pelan lebih mudah dijalani. Kamu bisa mengubahnya kapan saja di Pengaturan.",
+    paces: {
+      steady: "Santai",
+      balanced: "Seimbang",
+      fast: "Cepat",
+    },
+    recommended: "Disarankan",
+    perWeek: "{amount} per minggu",
     dietTitle: "Apakah kamu mengikuti pola makan tertentu?",
     dietSubtitle: "Kami akan memakainya untuk ide menumu.",
     diet: {
@@ -601,6 +610,7 @@ const id: Translations = {
     weightLabel: "Berat (kg)",
     activityLevel: "Tingkat aktivitas",
     goal: "Tujuan",
+    pace: "Laju",
     updatedTitle: "Diperbarui",
     updatedMsg: "Rencanamu telah dihitung ulang.",
     aiSection: "Pengenalan makanan dengan AI",

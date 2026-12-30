@@ -102,6 +102,15 @@ const zh: Translations = {
       some: "每周 3–4 次",
       lots: "每周 5 次或以上",
     },
+    paceTitle: "你想以什么速度达成目标？",
+    paceSubtitle: "慢一点更容易坚持。你可以随时在设置中更改。",
+    paces: {
+      steady: "稳步",
+      balanced: "均衡",
+      fast: "快速",
+    },
+    recommended: "推荐",
+    perWeek: "每周 {amount}",
     dietTitle: "你有特定的饮食方式吗？",
     dietSubtitle: "我们会据此为你推荐餐食。",
     diet: {
@@ -601,6 +610,7 @@ const zh: Translations = {
     weightLabel: "体重（公斤）",
     activityLevel: "活动水平",
     goal: "目标",
+    pace: "节奏",
     updatedTitle: "已更新",
     updatedMsg: "你的计划已重新计算。",
     aiSection: "AI 食物识别",
