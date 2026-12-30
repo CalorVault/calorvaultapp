@@ -248,7 +248,9 @@ export function RootNavigator() {
         <Stack.Screen
           name="DayDetail"
           component={DayDetailScreen}
-          options={{ headerShown: true, title: t.nav.dayDetail }}
+          // The back button names the page it goes back to (otherwise iOS
+          // shows the hidden tab screen's name, "Main").
+          options={{ headerShown: true, title: t.nav.dayDetail, headerBackTitle: t.nav.progress }}
         />
         <Stack.Screen
           name="LogFood"
@@ -326,12 +328,12 @@ export function RootNavigator() {
         <Stack.Screen
           name="PhotoCredits"
           component={PhotoCreditsScreen}
-          options={{ headerShown: true, title: t.settings.photoCredits }}
+          options={{ headerShown: true, title: t.settings.photoCredits, headerBackTitle: t.settings.title }}
         />
         <Stack.Screen
           name="Language"
           component={LanguageScreen}
-          options={{ headerShown: true, title: t.settings.languageSection }}
+          options={{ headerShown: true, title: t.settings.languageSection, headerBackTitle: t.settings.title }}
         />
         <Stack.Screen
           name="ShareDay"

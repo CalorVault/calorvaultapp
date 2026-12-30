@@ -595,6 +595,8 @@ const it: Translations = {
   },
   settings: {
     photoCredits: 'Crediti fotografici',
+    photoCreditsNote: "Tocca una foto per vedere l’originale. Le foto sono state ritagliate e ridimensionate per l’app.",
+    licences: "Licenze",
     title: 'Impostazioni',
     subscriptionSection: 'Abbonamento',
     status: 'Stato',

@@ -595,6 +595,8 @@ const ro: Translations = {
   },
   settings: {
     photoCredits: 'Credite foto',
+    photoCreditsNote: "Atinge o fotografie ca să vezi originalul. Fotografiile au fost decupate și redimensionate pentru aplicație.",
+    licences: "Licențe",
     title: 'Setări',
     subscriptionSection: 'Abonament',
     status: 'Status',

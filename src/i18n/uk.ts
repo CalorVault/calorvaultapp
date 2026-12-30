@@ -589,6 +589,8 @@ const uk: Translations = {
   },
   settings: {
     photoCredits: "Автори фото",
+    photoCreditsNote: "Торкніться фото, щоб відкрити оригінал. Фото обрізано й зменшено для застосунку.",
+    licences: "Ліцензії",
     title: "Налаштування",
     subscriptionSection: "Підписка",
     status: "Статус",

@@ -595,6 +595,8 @@ const es: Translations = {
   },
   settings: {
     photoCredits: 'Créditos de fotos',
+    photoCreditsNote: "Toca una foto para ver la original. Las fotos se han recortado y redimensionado para que encajen en la app.",
+    licences: "Licencias",
     title: 'Ajustes',
     subscriptionSection: 'Suscripción',
     status: 'Estado',

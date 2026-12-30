@@ -2,10 +2,21 @@ import { ImageSourcePropType } from 'react-native';
 import { Recipe } from '../types';
 
 // Real photos for the built-in recipes, bundled so they work offline. They're
-// Creative Commons photos (via Openverse), so each keeps its photographer credit.
+// Creative Commons photos (from Flickr and Wikimedia Commons), so each keeps its
+// photographer credit, and the Photo credits page links to every licence used.
+export const LICENCE_URLS = {
+  'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/',
+  'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/',
+  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
+  'CC0 1.0': 'https://creativecommons.org/publicdomain/zero/1.0/',
+  'Public domain': 'https://creativecommons.org/publicdomain/mark/1.0/',
+} as const;
+
+export type Licence = keyof typeof LICENCE_URLS;
+
 export interface PhotoCredit {
   author: string;
-  license: string;
+  license: Licence;
   url: string;
 }
 
@@ -112,7 +123,7 @@ const CREDITS: Record<string, PhotoCredit> = {
   'yogurt-granola': { author: "tracyshaun", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/94079382@N00/1262727133" },
   'protein-pancakes': { author: "jonolist", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/46635911@N00/3848803773" },
   'ham-cheese-omelette': { author: "jorgee.net.co", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/87073872@N00/462917140" },
-  'egg-white-omelette': { author: "bryan...", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/91049143@N00/24561633534" },
+  'egg-white-omelette': { author: "Valereee", license: 'CC BY-SA 4.0', url: "https://commons.wikimedia.org/wiki/File:Blond_unbrowned_omelet_with_mushrooms_and_herbs.jpg" },
   'avocado-toast': { author: "Stacy Spensley", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/21001756@N06/4532239153" },
   'egg-muffins': { author: "ricardogz10", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/80169628@N08/19778094976" },
   'pancakes-berries': { author: "sajia.hall", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/62567633@N03/5773006784" },
@@ -123,7 +134,7 @@ const CREDITS: Record<string, PhotoCredit> = {
   'eggs-bacon-toast': { author: "avlxyz", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/10559879@N00/4317629529" },
   'beans-on-toast': { author: "avlxyz", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/10559879@N00/3922952612" },
   'french-toast': { author: "ralph and jenny", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/92269745@N00/16251867289" },
-  'muesli-milk': { author: "derrickbrutel", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/143951935@N07/28154378756" },
+  'muesli-milk': { author: "honorable liquid", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/143951935@N07/28154378756" },
   'jacket-potato-tuna': { author: "secretlondon123", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/25834786@N03/2964493254" },
   'chicken-caesar': { author: "JohnKarak", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/98231059@N00/8298867046" },
   'ham-cheese-toastie': { author: "jules:stonesoup", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/58367355@N00/5025414630" },
@@ -132,7 +143,7 @@ const CREDITS: Record<string, PhotoCredit> = {
   'chicken-wrap': { author: "Thriving Vegetarian", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/90155432@N02/8462205332" },
   'blt-sandwich': { author: "joyosity", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/33993074@N00/9208287973" },
   'chicken-rice-broccoli': { author: "MattCC716", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/27874898@N00/52048542996" },
-  'egg-mayo-sandwich': { author: "wandersick", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/20989767@N06/5698783698" },
+  'egg-mayo-sandwich': { author: "wandersick", license: 'CC0 1.0', url: "https://www.flickr.com/photos/20989767@N06/5698783698" },
   'greek-salad-chicken': { author: "ozmafan", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/35735307@N00/5863586770" },
   'chicken-pasta-salad': { author: "Jeremy Bronson", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/10670915@N05/4997140593" },
   'chicken-noodle-soup': { author: "bobjudge", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/8286199@N08/3079682439" },
@@ -152,7 +163,7 @@ const CREDITS: Record<string, PhotoCredit> = {
   'beef-lasagne': { author: "avlxyz", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/10559879@N00/4702577609" },
   'steak-potatoes': { author: "goodiesfirst", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/49215102@N00/7231453170" },
   'chilli-con-carne': { author: "Podknox", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/91198056@N00/8295853961" },
-  'roast-chicken-potatoes': { author: "Alesist", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/21829280@N02/3690907546" },
+  'roast-chicken-potatoes': { author: "Biser Todorov Photography", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/21829280@N02/3690907546" },
   'salmon-potatoes': { author: "adactio", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/74105777@N00/257346283" },
   'pork-chops-potatoes': { author: "jakeprzespo", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/52507429@N00/6161717746" },
   'beef-burger': { author: "pointnshoot", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/18244673@N00/408384716" },
@@ -167,14 +178,14 @@ const CREDITS: Record<string, PhotoCredit> = {
   'salmon-sweet-potato': { author: "Mike_fleming", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/33174580@N00/19551100742" },
   'chicken-schnitzel': { author: "WordRidden", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/97844767@N00/5869236028" },
   'chicken-fajitas': { author: "Denis Dervisevic", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/23979265@N07/4589449172" },
-  'homemade-pizza': { author: "Ruocaled", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/54063325@N07/6688627287" },
+  'homemade-pizza': { author: "ruocaled", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/54063325@N07/6688627287" },
   'beef-goulash': { author: "roolrool", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/71317184@N00/4260417748" },
   'eggs-soldiers': { author: "Yortw", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/52293377@N03/5514568964" },
   'poached-eggs-toast': { author: "avlxyz", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/10559879@N00/4981246694" },
   'mushrooms-toast': { author: "icyFrance", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/48889088588@N01/21573876" },
   'cheese-omelette': { author: "Kent Wang", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/27454212@N00/3227896436" },
   'weetabix': { author: "Sean MacEntee", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/18090920@N07/12695975113" },
-  'bagel-cream-cheese': { author: "mtan14", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/82497860@N00/22663076517" },
+  'bagel-cream-cheese': { author: "Daderot", license: 'CC0 1.0', url: "https://commons.wikimedia.org/wiki/File:Bagel_with_cream_cheese_-_Massachusetts.jpg" },
   'lighter-full-irish': { author: "michaelseangallagher", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/13518023@N03/1470211514" },
   'club-sandwich': { author: "avlxyz", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/10559879@N00/3042701853" },
   'cheese-tomato-toastie': { author: "avlxyz", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/10559879@N00/4981183523" },
@@ -193,7 +204,7 @@ const CREDITS: Record<string, PhotoCredit> = {
   'roast-beef-dinner': { author: "ohefin", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/47515486@N05/48072661846" },
   'salmon-fishcakes': { author: "avlxyz", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/10559879@N00/2205655646" },
   'lamb-chops': { author: "Yortw", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/52293377@N03/6064263631" },
-  'chicken-noodle-stirfry': { author: "AndyRobertsPhotos", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/21372046@N00/5596019713" },
+  'chicken-noodle-stirfry': { author: "AndyRobertsMusicIOW", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/21372046@N00/5596019713" },
   'cornflakes': { author: "theimpulsivebuy", license: 'CC BY-SA 2.0', url: "https://www.flickr.com/photos/27410581@N07/5338786960" },
   'chicken-salad-sandwich': { author: "adactio", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/74105777@N00/6578049273" },
   'chicken-sweetcorn-soup': { author: "jules:stonesoup", license: 'CC BY 2.0', url: "https://www.flickr.com/photos/58367355@N00/9442249122" },
@@ -208,4 +219,12 @@ export function recipeImage(recipe: Recipe): ImageSourcePropType | null {
 /** Every bundled photo's credit, for the Photo credits list in Settings. */
 export function allPhotoCredits(): { recipeId: string; credit: PhotoCredit }[] {
   return Object.entries(CREDITS).map(([recipeId, credit]) => ({ recipeId, credit }));
+}
+
+/** The licences the bundled photos use, each with a link to its full text. */
+export function usedLicences(): { name: Licence; url: string }[] {
+  const used = new Set(Object.values(CREDITS).map((c) => c.license));
+  return (Object.keys(LICENCE_URLS) as Licence[])
+    .filter((name) => used.has(name))
+    .map((name) => ({ name, url: LICENCE_URLS[name] }));
 }

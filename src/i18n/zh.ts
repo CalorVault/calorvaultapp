@@ -589,6 +589,8 @@ const zh: Translations = {
   },
   settings: {
     photoCredits: "图片来源",
+    photoCreditsNote: "点按照片即可查看原图。照片已为适配应用进行裁剪和缩小。",
+    licences: "许可协议",
     title: "设置",
     subscriptionSection: "订阅",
     status: "状态",

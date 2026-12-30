@@ -600,6 +600,8 @@ const en = {
   },
   settings: {
     photoCredits: 'Photo credits',
+    photoCreditsNote: "Tap a photo to see the original. The photos have been cropped and resized to fit the app.",
+    licences: "Licences",
     title: 'Settings',
     subscriptionSection: 'Subscription',
     status: 'Status',

@@ -13,7 +13,11 @@ const SLOT_SHARE: Record<RecipeCategory, number> = {
 
 const MIN_SERVINGS = 0.5;
 const MAX_SERVINGS = 3;
-const CLOSE_ENOUGH = 0.35;
+// How far behind the best fit a meal can score and still be suggested. Swap and
+// New plan go through every meal in that range before showing one again.
+const GOOD_FIT_MARGIN = 0.8;
+// Always offer at least this many, even when few recipes suit the plan.
+const MIN_CHOICES = 6;
 
 interface Targets {
   calories: number;
@@ -69,34 +73,38 @@ function score(meal: PlannedMeal, t: Targets): number {
   );
 }
 
-function pickMeal(
-  slot: RecipeCategory,
-  targets: Targets,
-  candidates: Recipe[],
-  avoidIds: Set<string>
-): PlannedMeal | null {
-  const usable = candidates.filter((r) => r.calories > 0);
-  const fresh = usable.filter((r) => !avoidIds.has(r.id));
-  const pool = fresh.length > 0 ? fresh : usable;
-  if (pool.length === 0) return null;
-
-  const ranked = pool
-    .map((r) => {
-      const meal = portion(slot, r, clampServings(targets.calories / r.calories));
-      return { meal, s: score(meal, targets) };
-    })
-    .sort((a, b) => a.s - b.s);
-  // Pick randomly among options nearly as good as the best one, so "New plan"
-  // and "Swap" give variety without trading away the macro fit.
-  const best = ranked[0].s;
-  const close = ranked.filter((r) => r.s <= best + CLOSE_ENOUGH).slice(0, 3);
-  return close[Math.floor(Math.random() * close.length)].meal;
-}
-
 // Only the app's own recipe list is used: it's everyday food people actually
 // cook, where online search results are often unfamiliar dishes.
 function candidatesFor(slot: RecipeCategory): Recipe[] {
   return RECIPES.filter((r) => r.category === slot);
+}
+
+interface Choice {
+  meal: PlannedMeal;
+  fit: number;
+}
+
+// The meals that suit this slot: every recipe portioned to the slot's calories,
+// keeping those that fit nearly as well as the best one, best fit first.
+function goodChoices(slot: RecipeCategory, targets: Targets): Choice[] {
+  const ranked = candidatesFor(slot)
+    .filter((r) => r.calories > 0)
+    .map((r) => {
+      const meal = portion(slot, r, clampServings(targets.calories / r.calories));
+      return { meal, fit: score(meal, targets) };
+    })
+    .sort((a, b) => a.fit - b.fit);
+  if (ranked.length === 0) return [];
+  const good = ranked.filter((c) => c.fit <= ranked[0].fit + GOOD_FIT_MARGIN);
+  return good.length >= MIN_CHOICES ? good : ranked.slice(0, MIN_CHOICES);
+}
+
+// A random pick among the three best fits not yet shown, so the closest fits
+// still come first but the order isn't the same every time.
+function pickChoice(choices: Choice[], shown: Set<string>): PlannedMeal | null {
+  const fresh = choices.filter((c) => !shown.has(c.meal.recipe.id)).slice(0, 3);
+  if (fresh.length === 0) return null;
+  return fresh[Math.floor(Math.random() * fresh.length)].meal;
 }
 
 // Rounding each meal to quarter servings leaves the day a little off target;
@@ -113,32 +121,50 @@ function rebalance(meals: PlannedMeal[], calorieTarget: number): PlannedMeal[] {
 }
 
 export function generateMealPlan(plan: DailyPlan, date: string): DayMealPlan {
-  const used = new Set<string>();
   const meals: PlannedMeal[] = [];
   MEAL_SLOTS.forEach((slot) => {
-    const meal = pickMeal(slot, slotTargets(plan, slot), candidatesFor(slot), used);
-    if (meal) {
-      meals.push(meal);
-      used.add(meal.recipe.id);
-    }
+    const meal = pickChoice(goodChoices(slot, slotTargets(plan, slot)), new Set());
+    if (meal) meals.push(meal);
   });
   return { date, calorieTarget: plan.calorieTarget, meals: rebalance(meals, plan.calorieTarget) };
 }
 
+// Each Swap shows a meal not seen yet today for that slot, until every good fit
+// has been shown; then a new round starts (never with the same meal twice in a
+// row). What's been shown is saved with the plan, so it survives closing it.
 export function swapMeal(
   plan: DailyPlan,
   current: DayMealPlan,
   slot: RecipeCategory
 ): DayMealPlan {
-  const targets = slotTargets(plan, slot);
-  const candidates = candidatesFor(slot);
-  const avoid = new Set(current.meals.map((m) => m.recipe.id));
-  const replacement = pickMeal(slot, targets, candidates, avoid);
+  const choices = goodChoices(slot, slotTargets(plan, slot));
+  const currentId = current.meals.find((m) => m.slot === slot)?.recipe.id;
+  let shown = new Set(current.shown?.[slot] ?? []);
+  if (currentId) shown.add(currentId);
+  let replacement = pickChoice(choices, shown);
+  if (!replacement) {
+    shown = new Set(currentId ? [currentId] : []);
+    replacement = pickChoice(choices, shown);
+  }
   if (!replacement) return current;
+  const meal = replacement;
+  shown.add(meal.recipe.id);
   return {
     ...current,
-    meals: current.meals.map((m) => (m.slot === slot ? replacement : m)),
+    meals: current.meals.map((m) => (m.slot === slot ? meal : m)),
+    shown: { ...current.shown, [slot]: [...shown] },
   };
+}
+
+// "New plan": a different meal in every slot, following the same rule as Swap,
+// so pressing it again keeps bringing meals not seen yet today.
+export function newMealPlan(plan: DailyPlan, current: DayMealPlan, date: string): DayMealPlan {
+  const complete = MEAL_SLOTS.every((slot) => current.meals.some((m) => m.slot === slot));
+  if (!complete || current.date !== date || current.calorieTarget !== plan.calorieTarget) {
+    return generateMealPlan(plan, date);
+  }
+  const next = MEAL_SLOTS.reduce((acc, slot) => swapMeal(plan, acc, slot), current);
+  return { ...next, meals: rebalance(next.meals, plan.calorieTarget), loggedSlots: [] };
 }
 
 export function planTotals(meals: PlannedMeal[]) {

@@ -168,6 +168,8 @@ export interface DayMealPlan {
   meals: PlannedMeal[];
   /** Meals from this plan already added to today's food log. */
   loggedSlots?: RecipeCategory[];
+  /** Recipes already shown in each slot today, so Swap doesn't repeat them. */
+  shown?: Partial<Record<RecipeCategory, string[]>>;
 }
 
 export interface CommunityProfile {

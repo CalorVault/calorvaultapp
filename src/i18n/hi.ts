@@ -589,6 +589,8 @@ const hi: Translations = {
   },
   settings: {
     photoCredits: "फ़ोटो क्रेडिट",
+    photoCreditsNote: "मूल फ़ोटो देखने के लिए किसी फ़ोटो पर टैप करें। ऐप के लिए फ़ोटो को क्रॉप करके छोटा किया गया है।",
+    licences: "लाइसेंस",
     title: "सेटिंग्स",
     subscriptionSection: "सब्सक्रिप्शन",
     status: "स्टेटस",

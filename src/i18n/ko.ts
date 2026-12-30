@@ -589,6 +589,8 @@ const ko: Translations = {
   },
   settings: {
     photoCredits: "사진 출처",
+    photoCreditsNote: "사진을 탭하면 원본을 볼 수 있어요. 사진은 앱에 맞게 자르고 크기를 줄였어요.",
+    licences: "라이선스",
     title: "설정",
     subscriptionSection: "구독",
     status: "상태",

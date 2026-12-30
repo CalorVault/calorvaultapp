@@ -589,6 +589,8 @@ const id: Translations = {
   },
   settings: {
     photoCredits: "Kredit foto",
+    photoCreditsNote: "Ketuk foto untuk melihat aslinya. Foto telah dipotong dan diubah ukurannya agar pas di aplikasi.",
+    licences: "Lisensi",
     title: "Pengaturan",
     subscriptionSection: "Langganan",
     status: "Status",

@@ -589,6 +589,8 @@ const nl: Translations = {
   },
   settings: {
     photoCredits: "Fotoverantwoording",
+    photoCreditsNote: "Tik op een foto om het origineel te zien. De foto’s zijn bijgesneden en verkleind voor de app.",
+    licences: "Licenties",
     title: "Instellingen",
     subscriptionSection: "Abonnement",
     status: "Status",

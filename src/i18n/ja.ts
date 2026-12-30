@@ -589,6 +589,8 @@ const ja: Translations = {
   },
   settings: {
     photoCredits: "写真クレジット",
+    photoCreditsNote: "写真をタップすると元の写真を表示します。写真はアプリに合わせて切り抜き・縮小しています。",
+    licences: "ライセンス",
     title: "設定",
     subscriptionSection: "サブスクリプション",
     status: "ステータス",

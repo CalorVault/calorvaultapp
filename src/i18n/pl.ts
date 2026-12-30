@@ -589,6 +589,8 @@ const pl: Translations = {
   },
   settings: {
     photoCredits: "Autorzy zdjęć",
+    photoCreditsNote: "Dotknij zdjęcia, aby zobaczyć oryginał. Zdjęcia zostały przycięte i zmniejszone na potrzeby aplikacji.",
+    licences: "Licencje",
     title: "Ustawienia",
     subscriptionSection: "Subskrypcja",
     status: "Status",

@@ -589,6 +589,8 @@ const tr: Translations = {
   },
   settings: {
     photoCredits: "Fotoğraf kaynakları",
+    photoCreditsNote: "Orijinalini görmek için bir fotoğrafa dokun. Fotoğraflar uygulamaya uyması için kırpıldı ve yeniden boyutlandırıldı.",
+    licences: "Lisanslar",
     title: "Ayarlar",
     subscriptionSection: "Abonelik",
     status: "Durum",

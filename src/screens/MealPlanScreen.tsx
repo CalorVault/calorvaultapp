@@ -17,7 +17,7 @@ import { track } from '../lib/analytics';
 import { Translations } from '../i18n';
 import { goalLabels } from '../lib/goalLabels';
 import { recipeImage } from '../data/recipePhotos';
-import { generateMealPlan, planTotals, servingsText, swapMeal } from '../lib/mealPlan';
+import { generateMealPlan, newMealPlan, planTotals, servingsText, swapMeal } from '../lib/mealPlan';
 import { RootStackParamList } from '../navigation/types';
 import { getMealPlan, saveMealPlan, todayIso } from '../storage/db';
 import { colors, radius, spacing } from '../theme';
@@ -70,6 +70,13 @@ export function MealPlanScreen() {
       }
     })();
   }, [plan, buildNew]);
+
+  // New plan changes every meal, without bringing back ones already shown today.
+  async function handleNewPlan() {
+    if (!plan) return;
+    if (!mealPlan) return buildNew();
+    await persist(newMealPlan(plan, mealPlan, todayIso()));
+  }
 
   async function handleSwap(slot: RecipeCategory) {
     if (!plan || !mealPlan) return;
@@ -189,7 +196,7 @@ export function MealPlanScreen() {
 
         <Pressable
           style={({ pressed }) => [styles.newPlanButton, pressed && styles.pressedDim]}
-          onPress={buildNew}
+          onPress={handleNewPlan}
           disabled={building}
         >
           <Text style={styles.newPlanText}>{t.mealPlan.newPlan}</Text>

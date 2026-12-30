@@ -589,6 +589,8 @@ const ru: Translations = {
   },
   settings: {
     photoCredits: "Авторы фото",
+    photoCreditsNote: "Нажмите на фото, чтобы открыть оригинал. Фото обрезаны и уменьшены для приложения.",
+    licences: "Лицензии",
     title: "Настройки",
     subscriptionSection: "Подписка",
     status: "Статус",
